@@ -7,7 +7,7 @@ Lensamity is an online photo journal built around taking one photo a day to capt
 
 ## Context
 
-Lensamity was first built as the final project for the [University of Helsinki's Full Stack Open MOOC](https://www.helsinki.fi/en/admissions-and-education/open-university/multidisciplinary-themed-modules/full-stack). It was reviewed in Full Stack project review #44 on 19 Nov 2026 and graded with maximum credits (10 ECTS), see [Full Stack Web Development Project](https://studyinfo.fi/koski/opinnot/a5bd581014bb447ab359b0ce57df326a). The submitted version is frozen on the [`fs-submission`](https://github.com/ipersids/lensamity-app/tree/fs-submission) tag. Later changes are agentic-coding practice.
+Lensamity was first built as the final project for the [University of Helsinki's Full Stack Open MOOC](https://www.helsinki.fi/en/admissions-and-education/open-university/multidisciplinary-themed-modules/full-stack). It was reviewed in [Full Stack project review #44](https://github.com/ipersids/lensamity-app/issues/44) on 19 Nov 2026 and graded with maximum credits (10 ECTS), see [Full Stack Web Development Project](https://studyinfo.fi/koski/opinnot/a5bd581014bb447ab359b0ce57df326a). The submitted version is frozen on the [`fs-submission`](https://github.com/ipersids/lensamity-app/tree/fs-submission) tag. Later changes are agentic-coding practice.
 
 <p align="center"><img src="docs/assets/lensamity-home-page-header.png" alt="Home page" width="640" style="max-width: 100%; height: auto;"></p>
 
