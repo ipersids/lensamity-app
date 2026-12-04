@@ -1,0 +1,2 @@
+- Run the app only through Docker (`just start`).
+- Mark source code files generated entirely or mostly by AI with a comment at the top.
