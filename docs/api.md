@@ -210,7 +210,7 @@ Next, copy every `formDataValues` entry into `FormData` unchanged, add the file 
 
 After the file upload succeeds, call the completion endpoint. It checks that the file exists and its size and declared type match the record. It does not yet decode or process the photo bytes.
 
-Completion errors include `400` for an invalid ID, `404` for a missing upload/photo, `409` when the photo cannot be completed, `413` for excessive size, and `415` for unsupported type. Other failures can return `500` or `504`.
+Completion errors include `400` for an invalid ID, `404` for a missing upload/photo, `409 photo_already_exists` when another photo for the same date was completed first, `413` for excessive size, and `415` for unsupported type. Other failures can return `500` or `504`.
 
 ### Photo upload sequence
 
