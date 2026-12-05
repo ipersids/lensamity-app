@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(pnpm run deploy*)",
+      "Bash(pnpm deploy*)",
+      "Bash(npm run deploy*)",
+      "Bash(neon deploy*)",
+      "Bash(pnpm exec neon deploy*)",
+      "Bash(pnpm neon deploy*)",
+      "Bash(npx neon deploy*)",
+      "Bash(gh release*)",
+      "Bash(gh workflow run prepare-release*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh 2>/dev/null || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

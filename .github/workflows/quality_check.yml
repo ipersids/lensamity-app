@@ -30,6 +30,9 @@ jobs:
       - name: Run Neon linter
         run: pnpm run lint
         working-directory: .
+      - name: Run Neon format check
+        run: pnpm run format:check
+        working-directory: .
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile

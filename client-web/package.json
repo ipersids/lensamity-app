@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "biome lint",
     "format:check": "biome check",
-    "format:fix": "biome check --write ./src",
+    "format:fix": "biome check --write",
     "preview": "vite preview"
   },
   "dependencies": {

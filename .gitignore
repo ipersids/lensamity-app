@@ -8,3 +8,8 @@ infra/rustfs/logs
 node_modules/
 bin/
 tmp.*
+tmp/
+
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
