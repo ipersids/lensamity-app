@@ -6,6 +6,18 @@ import { getApiError } from "../services/api";
 import { useUser } from "../stores/auth";
 
 const DATE_ERROR = "Choose today or one of the previous six days in UTC.";
+const PHOTO_EXISTS_ERROR =
+  "You've already posted a photo for this date. Choose another date or delete the existing photo.";
+
+const UPLOAD_ERROR_MESSAGES: Record<string, string> = {
+  photo_already_exists: PHOTO_EXISTS_ERROR,
+  photo_not_completable: PHOTO_EXISTS_ERROR,
+};
+
+const getUploadErrorMessage = (error: unknown) => {
+  const { error: apiError } = getApiError(error);
+  return UPLOAD_ERROR_MESSAGES[apiError.code] ?? apiError.message;
+};
 
 const toDateInputValue = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -112,7 +124,7 @@ const AddPhotoPage = () => {
         `/users/${encodeURIComponent(currentUser.username)}/photos/${encodeURIComponent(photoID)}`,
       );
     } catch (error: unknown) {
-      setUploadError(getApiError(error).error.message);
+      setUploadError(getUploadErrorMessage(error));
     }
   };
 
