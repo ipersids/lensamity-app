@@ -122,7 +122,7 @@ func main() {
 
 	h.registerRoutes(mux, middleware.StrictAuth(authService))
 
-	handler := middleware.Logging(mux)
+	handler := middleware.Logging(middleware.Recover(mux))
 
 	server := &http.Server{
 		Addr:         ":" + conf.APIPort,
