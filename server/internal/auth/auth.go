@@ -64,6 +64,7 @@ var (
 	ErrInvalidCredentials       = errors.New("invalid credentials")
 	ErrNewPasswordValidation    = errors.New("invalid new password")
 	ErrPasswordChanged          = errors.New("password changed in another session")
+	ErrPasswordUnchanged        = errors.New("old and new passwords should be different")
 	ErrInvalidSession           = errors.New("invalid session")
 	ErrInternal                 = errors.New("internal error")
 )
@@ -230,7 +231,7 @@ func (s *AuthService) UpdatePassword(ctx context.Context, p UpdatePasswordParams
 	newPassword := norm.NFC.String(p.NewPassword)
 
 	if currentPassword == newPassword {
-		return nil, fmt.Errorf("%w: old and new passwords should be different", ErrNewPasswordValidation)
+		return nil, fmt.Errorf("%w: %w", ErrNewPasswordValidation, ErrPasswordUnchanged)
 	}
 
 	user, err := s.store.Queries.GetPasswordHash(ctx, p.UserID)

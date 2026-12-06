@@ -33,4 +33,12 @@ var (
 	errImageDimensions      = apierr.New(http.StatusUnprocessableEntity, "image_dimensions_exceeded", "avatar dimensions must not exceed 4096 pixels")
 	errImagePixelCount      = apierr.New(http.StatusUnprocessableEntity, "image_pixel_count_exceeded", "avatar must not exceed 16 megapixels")
 	errImageAspectRatio     = apierr.New(http.StatusUnprocessableEntity, "image_aspect_ratio_exceeded", "avatar aspect ratio must not exceed 3:1")
+
+	errMissingCredentials   = apierr.New(http.StatusBadRequest, "missing_fields", "username and password are required")
+	errMissingPasswords     = apierr.New(http.StatusBadRequest, "missing_fields", "current and new password are required")
+	errMissingUsernameParam = apierr.New(http.StatusBadRequest, "missing_fields", "username parameter is required")
+	errInvalidCredentials   = apierr.New(http.StatusUnauthorized, "invalid_credentials", "wrong username or password")
+	errInvalidCookie        = apierr.New(http.StatusBadRequest, "invalid_cookie", "invalid session cookie")
+	errInvalidOldPassword   = apierr.New(http.StatusBadRequest, "invalid_old_password", "current password is incorrect. Check for typos and try again.")
+	errPasswordChanged      = apierr.New(http.StatusConflict, "password_changed", "password was changed in another session. Enter your current password and try again.")
 )

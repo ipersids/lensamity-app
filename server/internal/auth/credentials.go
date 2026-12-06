@@ -19,6 +19,11 @@ var (
 var (
 	ErrDisplayNameLength = errors.New("display name must be 3-32 characters")
 	ErrUsernameInvalid   = errors.New("username must be 3-32 characters and only contain alphanumeric characters, underscores, or hyphens")
+
+	ErrPasswordTooShort     = errors.New("password must be at least 15 characters")
+	ErrPasswordTooLong      = errors.New("password too long")
+	ErrPasswordInvalidChars = errors.New("input contains invalid characters")
+	ErrPasswordTooWeak      = errors.New("password is too weak and easy to guess")
 )
 
 func NormText(s string) string {
@@ -40,14 +45,14 @@ func ValidatePassword(p string, userInputs []string) error {
 
 	for _, r := range p {
 		if !unicode.IsPrint(r) {
-			return errors.New("input contains invalid characters")
+			return ErrPasswordInvalidChars
 		}
 	}
 
 	score := zxcvbn.PasswordStrength(p, userInputs)
 
 	if score.Score < 3 {
-		return errors.New("password is too weak and easy to guess")
+		return ErrPasswordTooWeak
 	}
 
 	return nil
@@ -59,11 +64,11 @@ func validatePasswordLength(p string) error {
 	// NIST, SP 800-63B for single-factor authentication:
 	// - minimum of 15 characters in length
 	if l < 15 {
-		return errors.New("password must be at least 15 characters")
+		return ErrPasswordTooShort
 	}
 	// - maximum at least 64
 	if l > 128 {
-		return errors.New("password too long")
+		return ErrPasswordTooLong
 	}
 
 	return nil

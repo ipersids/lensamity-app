@@ -27,12 +27,12 @@ type handlers struct {
 func (h *handlers) registerRoutes(mux *http.ServeMux, authRequiredMiddleware func(http.HandlerFunc) http.HandlerFunc) {
 	// 1. Public routes
 	mux.HandleFunc("GET /health", handler.HealthCheck)
-	mux.HandleFunc("POST /api/auth/signup", h.auth.Signup)
-	mux.HandleFunc("POST /api/auth/login", h.auth.Login)
-	mux.HandleFunc("POST /api/auth/logout", h.auth.Logout)
-	mux.HandleFunc("POST /api/auth/logout-all", authRequiredMiddleware(h.auth.LogoutAll))
-	mux.HandleFunc("GET /api/auth/session", authRequiredMiddleware(h.auth.Session))
-	mux.HandleFunc("GET /api/auth/username-availability", h.auth.UsernameAvailability)
+	mux.HandleFunc("POST /api/auth/signup", handler.Handle(h.auth.Signup))
+	mux.HandleFunc("POST /api/auth/login", handler.Handle(h.auth.Login))
+	mux.HandleFunc("POST /api/auth/logout", handler.Handle(h.auth.Logout))
+	mux.HandleFunc("POST /api/auth/logout-all", authRequiredMiddleware(handler.Handle(h.auth.LogoutAll)))
+	mux.HandleFunc("GET /api/auth/session", authRequiredMiddleware(handler.Handle(h.auth.Session)))
+	mux.HandleFunc("GET /api/auth/username-availability", handler.Handle(h.auth.UsernameAvailability))
 
 	// 2. Profile and photo viewing (requires login)
 	mux.HandleFunc("GET /api/users/{username}", authRequiredMiddleware(handler.Handle(h.user.GetUserProfile)))
@@ -47,7 +47,7 @@ func (h *handlers) registerRoutes(mux *http.ServeMux, authRequiredMiddleware fun
 	mux.Handle("DELETE /api/users/me", authRequiredMiddleware(handler.Handle(h.user.DeleteMyProfile)))
 	mux.Handle("PUT /api/users/me/profile", authRequiredMiddleware(handler.Handle(h.user.UpdateMyProfile)))
 	mux.Handle("PUT /api/users/me/username", authRequiredMiddleware(handler.Handle(h.user.UpdateMyUsername)))
-	mux.Handle("PUT /api/users/me/password", authRequiredMiddleware(h.auth.UpdateMyPassword))
+	mux.Handle("PUT /api/users/me/password", authRequiredMiddleware(handler.Handle(h.auth.UpdateMyPassword)))
 	mux.Handle("POST /api/users/me/avatar/uploads", authRequiredMiddleware(handler.Handle(h.photo.UploadAvatarIntent)))
 	mux.Handle("POST /api/users/me/avatar/uploads/{id}/complete", authRequiredMiddleware(handler.Handle(h.photo.UploadAvatarComplete)))
 	mux.Handle("DELETE /api/users/me/avatar", authRequiredMiddleware(handler.Handle(h.photo.DeleteAvatar)))

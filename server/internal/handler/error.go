@@ -40,10 +40,3 @@ func Handle(fn apiFunc) http.HandlerFunc {
 		}
 	}
 }
-
-func WriteError(w http.ResponseWriter, status int, code, message string) {
-	if status >= 400 && status < 500 {
-		slog.Warn("request failed", "status", status, "code", code)
-	}
-	apierr.Write(w, apierr.New(status, code, message))
-}
