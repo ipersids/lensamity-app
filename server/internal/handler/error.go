@@ -30,12 +30,12 @@ func Handle(fn apiFunc) http.HandlerFunc {
 				"method", r.Method, "path", r.URL.Path, "status", apiErr.Status, "code", apiErr.Code)
 			apierr.Write(w, apiErr)
 		case errors.Is(err, context.Canceled):
-			slog.Info("request canceled", "method", r.Method, "path", r.URL.Path, "error", err)
+			slog.InfoContext(r.Context(), "request canceled", "method", r.Method, "path", r.URL.Path, "error", err)
 		case errors.Is(err, context.DeadlineExceeded):
-			slog.Error("request timed out", "method", r.Method, "path", r.URL.Path, "error", err)
+			slog.ErrorContext(r.Context(), "request timed out", "method", r.Method, "path", r.URL.Path, "error", err)
 			apierr.Write(w, apierr.Timeout)
 		default:
-			slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+			slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 			apierr.Write(w, apierr.Internal)
 		}
 	}

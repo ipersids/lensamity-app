@@ -41,7 +41,7 @@ func DeleteNow(ctx context.Context, store *db.Store, client *s3.Client, objects 
 			end := min(start+1000, len(keys))
 			batch := keys[start:end]
 			if err := deleteBatch(cleanupCtx, store, client, bucket, batch); err != nil {
-				slog.Warn("immediate storage cleanup failed; jobs remain queued", "bucket", bucket, "error", err)
+				slog.WarnContext(ctx, "immediate storage cleanup failed; jobs remain queued", "bucket", bucket, "error", err)
 			}
 		}
 	}
@@ -74,7 +74,7 @@ func deleteBatch(ctx context.Context, store *db.Store, client *s3.Client, bucket
 	}
 
 	for _, item := range result.Errors {
-		slog.Warn("immediate object deletion failed; job remains queued",
+		slog.WarnContext(ctx, "immediate object deletion failed; job remains queued",
 			"bucket", bucket, "key", aws.ToString(item.Key),
 			"code", aws.ToString(item.Code), "message", aws.ToString(item.Message))
 	}
@@ -83,7 +83,7 @@ func deleteBatch(ctx context.Context, store *db.Store, client *s3.Client, bucket
 			continue
 		}
 		if err := completeJobIfDue(ctx, store, bucket, *item.Key); err != nil {
-			slog.Warn("storage object deleted but job completion failed", "bucket", bucket, "key", *item.Key, "error", err)
+			slog.WarnContext(ctx, "storage object deleted but job completion failed", "bucket", bucket, "key", *item.Key, "error", err)
 		}
 	}
 	return nil

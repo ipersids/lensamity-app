@@ -108,7 +108,7 @@ func (s *UserService) GetUserProfile(ctx context.Context, username string) (*Get
 	})
 	if err != nil {
 		if storage.IsObjectNotFound(err) {
-			slog.Error("user profile avatar object not found", "error", err)
+			slog.ErrorContext(ctx, "user profile avatar object not found", "error", err)
 			return result, nil
 		}
 		return nil, fmt.Errorf("get user profile avatar url: %w", err)
@@ -219,7 +219,7 @@ func (s *UserService) GetUserPhotos(ctx context.Context, p GetUserPhotosParams) 
 		})
 		if err != nil {
 			if storage.IsObjectNotFound(err) {
-				slog.Error("photo object not found", "error", err)
+				slog.ErrorContext(ctx, "photo object not found", "error", err)
 				result.Items = append(result.Items, item)
 				continue
 			}

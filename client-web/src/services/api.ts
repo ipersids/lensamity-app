@@ -23,11 +23,6 @@ export const authApi: AxiosInstance = axios.create({
   formDataHeaderPolicy: "content-only",
 });
 
-authApi.interceptors.request.use((config) => {
-  config.headers["Request-ID"] = crypto.randomUUID() || Date.now().toString(36);
-  return config;
-});
-
 // Protected axios instance for cookie-authenticated requests.
 
 export const internalApi: AxiosInstance = axios.create({
@@ -37,11 +32,6 @@ export const internalApi: AxiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-});
-
-internalApi.interceptors.request.use((config) => {
-  config.headers["Request-ID"] = crypto.randomUUID() || Date.now().toString(36);
-  return config;
 });
 
 // Helper function for extracting error message
@@ -68,7 +58,6 @@ const isApiError = (value: unknown): value is ApiError => {
   );
 };
 
-const SESSION_EXPIRED = "Your session has expired. Log in again to continue.";
 const GENERIC_ERROR = "Something went wrong. Try again.";
 
 const messageFor = (code: string, message: string): string => {
@@ -95,17 +84,7 @@ export const getApiError = (error: unknown): ApiError => {
         status,
         error: {
           code,
-          message: code === "unauthorized" ? SESSION_EXPIRED : messageFor(code, message),
-        },
-      };
-    }
-
-    if (status === 401) {
-      return {
-        status,
-        error: {
-          code: "unauthorized",
-          message: SESSION_EXPIRED,
+          message: messageFor(code, message),
         },
       };
     }

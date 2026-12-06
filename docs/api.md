@@ -12,6 +12,7 @@ This guide lists the API endpoints and shows how the main requests work. See the
 - Send JSON with `Content-Type: application/json`. Upload image files separately to the storage URL returned by the API.
 - `{username}` is the account username. Photo and avatar upload IDs are UUIDs.
 - Data responses use JSON. `204` responses and successful upload-completion responses have no body.
+- The server sets a `Request-ID` header on every response and logs it as `request_id`. Quote it when reporting an error.
 
 ## Authentication
 

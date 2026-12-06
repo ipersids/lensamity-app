@@ -61,7 +61,7 @@ func StrictAuth(authService *auth.AuthService) func(http.HandlerFunc) http.Handl
 					apierr.Write(w, apierr.Unauthorized)
 					return
 				}
-				slog.Error("session validation failed", "error", err)
+				slog.ErrorContext(r.Context(), "session validation failed", "error", err)
 				apierr.Write(w, apierr.Internal)
 				return
 			}

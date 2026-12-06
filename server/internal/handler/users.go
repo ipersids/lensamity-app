@@ -8,7 +8,6 @@ import (
 	"lensamity/internal/users"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -216,10 +215,6 @@ func (h *UserHandler) UpdateMyProfile(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 
-	if req.DisplayName == "" {
-		return errInvalidDisplayName
-	}
-
 	if req.Visibility != "public" && req.Visibility != "private" {
 		return errInvalidVisibility
 	}
@@ -257,10 +252,6 @@ func (h *UserHandler) UpdateMyUsername(w http.ResponseWriter, r *http.Request) e
 	var req UpdateMyUsernameRequest
 	if err := decodeJSON(w, r, &req); err != nil {
 		return err
-	}
-
-	if strings.TrimSpace(req.NewUsername) == "" {
-		return errInvalidUsername
 	}
 
 	userID, err := userIDFrom(r)

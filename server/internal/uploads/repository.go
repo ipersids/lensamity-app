@@ -7,7 +7,6 @@ import (
 	"io"
 	"lensamity/internal/db"
 	"lensamity/internal/storage"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -50,7 +49,6 @@ type presignPutObjectParams struct {
 }
 
 func (r *uploadRepository) presignPostObject(ctx context.Context, p presignPutObjectParams) (*s3.PresignedPostRequest, error) {
-	slog.Info("presignPostObject", "content_type", p.ContentType)
 	req, err := r.s3.Presign.PresignPostObject(
 		ctx,
 		&s3.PutObjectInput{

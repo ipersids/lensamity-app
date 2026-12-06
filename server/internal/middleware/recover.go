@@ -19,7 +19,7 @@ func Recover(next http.Handler) http.Handler {
 			if rec == http.ErrAbortHandler {
 				panic(rec)
 			}
-			slog.Error("panic recovered",
+			slog.ErrorContext(r.Context(), "panic recovered",
 				"method", r.Method, "path", r.URL.Path, "panic", rec, "stack", string(debug.Stack()))
 			apierr.Write(w, apierr.Internal)
 		}()

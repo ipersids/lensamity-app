@@ -54,6 +54,8 @@ func (h *handlers) registerRoutes(mux *http.ServeMux, authRequiredMiddleware fun
 }
 
 func main() {
+	slog.SetDefault(slog.New(middleware.RequestIDLogHandler(slog.NewTextHandler(os.Stderr, nil))))
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -122,7 +124,7 @@ func main() {
 
 	h.registerRoutes(mux, middleware.StrictAuth(authService))
 
-	handler := middleware.Logging(middleware.Recover(mux))
+	handler := middleware.RequestID(middleware.Logging(middleware.Recover(mux)))
 
 	server := &http.Server{
 		Addr:         ":" + conf.APIPort,
