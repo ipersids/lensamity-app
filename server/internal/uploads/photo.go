@@ -16,7 +16,9 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "golang.org/x/image/webp"
 )
 
@@ -38,6 +40,8 @@ var (
 	ErrDateOutOfRange        = errors.New("date must be within the last 7 days including today")
 	ErrUnauthorized          = errors.New("unauthorized")
 )
+
+const photoDateUniqueConstraint = "photos_owner_photo_date_active_unique"
 
 const maxImageBytes int64 = 10 * 1024 * 1024
 const maxAvatarBytes int64 = 1 * 1024 * 1024
@@ -143,6 +147,12 @@ func (ps *PhotoService) UploadPhotoIntent(ctx context.Context, p UploadPhotoInte
 		ExpiresAt:   expiresAt,
 	})
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) &&
+			pgErr.Code == pgerrcode.UniqueViolation &&
+			pgErr.ConstraintName == photoDateUniqueConstraint {
+			return nil, ErrPhotoAlreadyExists
+		}
 		return nil, fmt.Errorf("%w: create pending photo upload: %w", ErrInternal, err)
 	}
 

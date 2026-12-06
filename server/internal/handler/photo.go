@@ -173,7 +173,7 @@ func (ph *PhotoHandler) UploadComplete(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, uploads.ErrPhotoNotFound):
 			WriteError(w, http.StatusNotFound, "photo_not_found", "photo not found")
 		case errors.Is(err, uploads.ErrPhotoAlreadyExists):
-			WriteError(w, http.StatusConflict, "photo_not_completable", "photo cannot be completed")
+			WriteError(w, http.StatusConflict, "photo_already_exists", "a photo already exists for this date")
 		case errors.Is(err, uploads.ErrUploadNotFound):
 			WriteError(w, http.StatusNotFound, "upload_not_found", "uploaded object not found")
 		default:

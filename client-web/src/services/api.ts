@@ -1,5 +1,6 @@
 import type { AxiosInstance } from "axios";
 import axios from "axios";
+import { ERROR_MESSAGES } from "../constants/errorMessages";
 
 const baseURL = import.meta.env.VITE_BASE_API_URL ?? "";
 
@@ -81,16 +82,6 @@ export const getApiError = (error: unknown): ApiError => {
     const { data, status } = error.response;
 
     if (isApiError(data)) {
-      if (status === 400) {
-        return {
-          status,
-          error: {
-            code: data.error.code,
-            message: data.error.message,
-          },
-        };
-      }
-
       if (status === 401) {
         return {
           status,
@@ -101,7 +92,14 @@ export const getApiError = (error: unknown): ApiError => {
         };
       }
 
-      return { status, ...data };
+      const { code, message } = data.error;
+      return {
+        status,
+        error: {
+          code,
+          message: ERROR_MESSAGES[code] ?? message,
+        },
+      };
     }
 
     return {
