@@ -2,12 +2,8 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
-	"lensamity/internal/middleware"
 	"lensamity/internal/uploads"
-	"log/slog"
 	"net/http"
 	"reflect"
 	"time"
@@ -57,46 +53,69 @@ type UploadResponseBody struct {
 	Values  map[string]string `json:"formDataValues"`
 }
 
-func (ph *PhotoHandler) UploadIntent(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
-	ctx := r.Context()
+func photoError(err error) error {
+	switch {
+	case errors.Is(err, uploads.ErrUnsupportedFileType):
+		return errUnsupportedFileType
+	case errors.Is(err, uploads.ErrFileTooLarge):
+		return errPhotoTooLarge
+	case errors.Is(err, uploads.ErrDateOutOfRange):
+		return errDateOutOfRange
+	case errors.Is(err, uploads.ErrPhotoAlreadyExists):
+		return errPhotoAlreadyExists
+	case errors.Is(err, uploads.ErrPhotoNotFound):
+		return errPhotoNotFound
+	case errors.Is(err, uploads.ErrUploadNotFound):
+		return errUploadNotFound
+	default:
+		return err
+	}
+}
 
-	userID, ok := ctx.Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized), "Unauthorized")
-		return
+func avatarError(err error) error {
+	switch {
+	case errors.Is(err, uploads.ErrUnsupportedFileType):
+		return errUnsupportedFileType
+	case errors.Is(err, uploads.ErrFileTooLarge):
+		return errAvatarTooLarge
+	case errors.Is(err, uploads.ErrInvalidImage):
+		return errInvalidImage
+	case errors.Is(err, uploads.ErrImageDimensions):
+		return errImageDimensions
+	case errors.Is(err, uploads.ErrImageTooManyPixels):
+		return errImagePixelCount
+	case errors.Is(err, uploads.ErrImageAspectRatio):
+		return errImageAspectRatio
+	case errors.Is(err, uploads.ErrAvatarUploadNotFound):
+		return errAvatarUploadNotFound
+	case errors.Is(err, uploads.ErrUploadNotFound):
+		return errUploadNotFound
+	default:
+		return err
+	}
+}
+
+func (ph *PhotoHandler) UploadIntent(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
 	var req UploadIntentRequest
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
-	}
-	if decoder.Decode(&struct{}{}) != io.EOF {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
 	}
 
-	if req.Date == "" || req.ContentType == "" {
-		WriteError(w, http.StatusBadRequest, "invalid_upload_intent", "date and contentType are required")
-		return
-	}
-
-	if req.Size <= 0 {
-		WriteError(w, http.StatusBadRequest, "invalid_upload_intent", "size must be greater than zero")
-		return
+	if req.Date == "" || req.ContentType == "" || req.Size <= 0 {
+		return errInvalidPhotoUpload
 	}
 
 	date, err := time.Parse("02-01-2006", req.Date)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "invalid_date", "date must use DD-MM-YYYY format")
-		return
+		return errInvalidDate
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	res, err := ph.photoService.UploadPhotoIntent(ctx, uploads.UploadPhotoIntentParams{
@@ -108,131 +127,79 @@ func (ph *PhotoHandler) UploadIntent(w http.ResponseWriter, r *http.Request) {
 		Description: req.Description,
 	})
 	if err != nil {
-		if errors.Is(err, uploads.ErrUnsupportedFileType) {
-			WriteError(w, http.StatusBadRequest, "unsupported_file_type", "unsupported file type")
-			return
-		}
-		if errors.Is(err, uploads.ErrFileTooLarge) {
-			WriteError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file must be 10 MiB or smaller")
-			return
-		}
-		if errors.Is(err, uploads.ErrDateOutOfRange) {
-			WriteError(w, http.StatusBadRequest, "date_out_of_range", "date must be within the last 7 days including today")
-			return
-		}
-		if errors.Is(err, uploads.ErrPhotoAlreadyExists) {
-			WriteError(w, http.StatusConflict, "photo_already_exists", "a photo already exists for this date")
-			return
-		}
-		slog.Error("UploadIntent: request failed", "error", err)
-		WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
-		return
+		return photoError(err)
 	}
 
 	res.PresignedRequest.Values["Content-Type"] = req.ContentType
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(UploadResponseBody{
+	writeJSON(w, http.StatusOK, UploadResponseBody{
 		URL:     res.PresignedRequest.URL,
 		Method:  "POST",
 		PhotoID: res.PhotoID,
 		Values:  res.PresignedRequest.Values,
 	})
-
-	if err != nil {
-		slog.Error("UploadIntent: failed to encode response", "error", err)
-	}
+	return nil
 }
 
-func (ph *PhotoHandler) UploadComplete(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	photoID, err := uuid.Parse(id)
+func (ph *PhotoHandler) UploadComplete(w http.ResponseWriter, r *http.Request) error {
+	photoID, err := pathID(r, "id")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_id", "malformed ID")
-		return
+		return err
 	}
 
-	ctx := r.Context()
-
-	userID, ok := ctx.Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized), "Unauthorized")
-		return
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	if err := ph.photoService.UploadPhotoComplete(ctx, uploads.UploadPhotoCompleteParams{ID: photoID, OwnerUserID: userID}); err != nil {
-		switch {
-		case errors.Is(err, uploads.ErrUnsupportedFileType):
-			WriteError(w, http.StatusUnsupportedMediaType, "unsupported_file_type", "unsupported file type")
-		case errors.Is(err, uploads.ErrFileTooLarge):
-			WriteError(w, http.StatusRequestEntityTooLarge, "file_too_large", "file must be 10 MiB or smaller")
-		case errors.Is(err, uploads.ErrPhotoNotFound):
-			WriteError(w, http.StatusNotFound, "photo_not_found", "photo not found")
-		case errors.Is(err, uploads.ErrPhotoAlreadyExists):
-			WriteError(w, http.StatusConflict, "photo_already_exists", "a photo already exists for this date")
-		case errors.Is(err, uploads.ErrUploadNotFound):
-			WriteError(w, http.StatusNotFound, "upload_not_found", "uploaded object not found")
-		default:
-			slog.Error("UploadComplete: request failed", "error", err)
-			WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
-		}
-		return
+		return photoError(err)
 	}
 
 	w.WriteHeader(http.StatusOK)
+	return nil
 }
 
-func (ph *PhotoHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
-	}
-
-	id := r.PathValue("id")
-	photoID, err := uuid.Parse(id)
+func (ph *PhotoHandler) Delete(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_id", "malformed ID")
-		return
+		return err
 	}
 
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	photoID, err := pathID(r, "id")
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	if err := ph.photoService.DeletePhoto(ctx, uploads.DeletePhotoParams{OwnerID: userID, PhotoID: photoID}); err != nil {
-		if errors.Is(err, uploads.ErrPhotoNotFound) {
-			WriteError(w, http.StatusNotFound, "photo_not_found", "photo not found")
-			return
-		}
-		WriteError(w, http.StatusInternalServerError, "internal_server_error", "something went wrong")
-		return
+		return photoError(err)
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
-func (ph *PhotoHandler) DeleteAvatar(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+func (ph *PhotoHandler) DeleteAvatar(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	if err := ph.photoService.DeleteAvatar(ctx, userID); err != nil {
-		slog.Error("DeleteAvatar: request failed", "error", err)
-		WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
-		return
+		return err
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 type UploadAvatarIntentRequest struct {
@@ -247,40 +214,22 @@ type UploadAvatarResponseBody struct {
 	Values   map[string]string `json:"formDataValues"`
 }
 
-func (ph *PhotoHandler) UploadAvatarIntent(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
-	ctx := r.Context()
-
-	userID, ok := ctx.Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized), "Unauthorized")
-		return
+func (ph *PhotoHandler) UploadAvatarIntent(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
 	var req UploadAvatarIntentRequest
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
-	}
-	if decoder.Decode(&struct{}{}) != io.EOF {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
 	}
 
-	if req.ContentType == "" {
-		WriteError(w, http.StatusBadRequest, "invalid_upload_intent", "contentType field is required")
-		return
+	if req.ContentType == "" || req.Size <= 0 {
+		return errInvalidAvatarUpload
 	}
 
-	if req.Size <= 0 {
-		WriteError(w, http.StatusBadRequest, "invalid_upload_intent", "size must be greater than zero")
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	res, err := ph.photoService.UploadAvatarIntent(ctx, uploads.UploadAvatarIntentParams{
@@ -289,85 +238,38 @@ func (ph *PhotoHandler) UploadAvatarIntent(w http.ResponseWriter, r *http.Reques
 		Size:        req.Size,
 	})
 	if err != nil {
-		if errors.Is(err, uploads.ErrUnsupportedFileType) {
-			WriteError(w, http.StatusBadRequest, "unsupported_file_type", "unsupported file type")
-			return
-		}
-		if errors.Is(err, uploads.ErrFileTooLarge) {
-			WriteError(w, http.StatusRequestEntityTooLarge, "file_too_large", "avatar must be 1 MiB or smaller")
-			return
-		}
-		slog.Error("UploadAvatarIntent: request failed", "error", err)
-		WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
-		return
+		return avatarError(err)
 	}
 
 	res.PresignedRequest.Values["Content-Type"] = req.ContentType
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(UploadAvatarResponseBody{
+	writeJSON(w, http.StatusOK, UploadAvatarResponseBody{
 		UploadID: res.UploadID,
 		URL:      res.PresignedRequest.URL,
 		Method:   "POST",
 		Values:   res.PresignedRequest.Values,
 	})
-
-	if err != nil {
-		slog.Error("UploadAvatarIntent: failed to encode response", "error", err)
-	}
+	return nil
 }
 
-func (ph *PhotoHandler) UploadAvatarComplete(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	uploadID, err := uuid.Parse(id)
+func (ph *PhotoHandler) UploadAvatarComplete(w http.ResponseWriter, r *http.Request) error {
+	uploadID, err := pathID(r, "id")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_id", "malformed upload ID")
-		return
+		return err
 	}
 
-	ctx := r.Context()
-
-	userID, ok := ctx.Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized), "Unauthorized")
-		return
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	if err := ph.photoService.UploadAvatarComplete(ctx, uploads.UploadAvatarCompleteParams{ID: uploadID, OwnerUserID: userID}); err != nil {
-		switch {
-		case errors.Is(err, uploads.ErrUnsupportedFileType):
-			WriteError(w, http.StatusUnsupportedMediaType, "unsupported_file_type", "unsupported file type")
-		case errors.Is(err, uploads.ErrFileTooLarge):
-			WriteError(w, http.StatusRequestEntityTooLarge, "file_too_large", "avatar must be 1 MiB or smaller")
-		case errors.Is(err, uploads.ErrInvalidImage):
-			WriteError(w, http.StatusUnprocessableEntity, "invalid_image", "uploaded file is not a valid image")
-		case errors.Is(err, uploads.ErrImageDimensions):
-			WriteError(w, http.StatusUnprocessableEntity, "image_dimensions_exceeded", "avatar dimensions must not exceed 4096 pixels")
-		case errors.Is(err, uploads.ErrImageTooManyPixels):
-			WriteError(w, http.StatusUnprocessableEntity, "image_pixel_count_exceeded", "avatar must not exceed 16 megapixels")
-		case errors.Is(err, uploads.ErrImageAspectRatio):
-			WriteError(w, http.StatusUnprocessableEntity, "image_aspect_ratio_exceeded", "avatar aspect ratio must not exceed 3:1")
-		case errors.Is(err, uploads.ErrAvatarUploadNotFound):
-			WriteError(w, http.StatusNotFound, "avatar_upload_not_found", "avatar upload not found or expired")
-		case errors.Is(err, uploads.ErrUploadNotFound):
-			WriteError(w, http.StatusNotFound, "upload_not_found", "uploaded object not found")
-		default:
-			slog.Error("UploadAvatarComplete: request failed", "error", err)
-			WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
-		}
-		return
+		return avatarError(err)
 	}
 
 	w.WriteHeader(http.StatusOK)
-}
-
-func statusForPhotoError(err error) int {
-	if errors.Is(err, context.DeadlineExceeded) {
-		return http.StatusGatewayTimeout
-	}
-	return http.StatusInternalServerError
+	return nil
 }

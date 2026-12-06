@@ -23,11 +23,6 @@ export const authApi: AxiosInstance = axios.create({
   formDataHeaderPolicy: "content-only",
 });
 
-authApi.interceptors.request.use((config) => {
-  config.headers["Request-ID"] = crypto.randomUUID() || Date.now().toString(36);
-  return config;
-});
-
 // Protected axios instance for cookie-authenticated requests.
 
 export const internalApi: AxiosInstance = axios.create({
@@ -37,11 +32,6 @@ export const internalApi: AxiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-});
-
-internalApi.interceptors.request.use((config) => {
-  config.headers["Request-ID"] = crypto.randomUUID() || Date.now().toString(36);
-  return config;
 });
 
 // Helper function for extracting error message
@@ -68,6 +58,13 @@ const isApiError = (value: unknown): value is ApiError => {
   );
 };
 
+const GENERIC_ERROR = "Something went wrong. Try again.";
+
+const messageFor = (code: string, message: string): string => {
+  if (Object.hasOwn(ERROR_MESSAGES, code)) return ERROR_MESSAGES[code];
+  return message || GENERIC_ERROR;
+};
+
 export const getApiError = (error: unknown): ApiError => {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
@@ -82,22 +79,12 @@ export const getApiError = (error: unknown): ApiError => {
     const { data, status } = error.response;
 
     if (isApiError(data)) {
-      if (status === 401) {
-        return {
-          status,
-          error: {
-            code: "unauthorized",
-            message: "Your session has expired. Log in again to continue.",
-          },
-        };
-      }
-
       const { code, message } = data.error;
       return {
         status,
         error: {
           code,
-          message: ERROR_MESSAGES[code] ?? message,
+          message: messageFor(code, message),
         },
       };
     }
@@ -106,7 +93,7 @@ export const getApiError = (error: unknown): ApiError => {
       status,
       error: {
         code: `http_${status}`,
-        message: "Something went wrong. Try again.",
+        message: GENERIC_ERROR,
       },
     };
   }
@@ -114,7 +101,7 @@ export const getApiError = (error: unknown): ApiError => {
   return {
     error: {
       code: "unknown_error",
-      message: error instanceof Error ? error.message : "Something went wrong.",
+      message: error instanceof Error && error.message ? error.message : GENERIC_ERROR,
     },
   };
 };

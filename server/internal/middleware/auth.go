@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
+	"lensamity/internal/apierr"
 	"lensamity/internal/auth"
 	"log/slog"
 	"net/http"
@@ -46,7 +47,7 @@ func StrictAuth(authService *auth.AuthService) func(http.HandlerFunc) http.Handl
 			cookie, err := r.Cookie(SessionCookieName)
 			if err != nil {
 				ClearSessionCookie(w)
-				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				apierr.Write(w, apierr.Unauthorized)
 				return
 			}
 
@@ -57,11 +58,11 @@ func StrictAuth(authService *auth.AuthService) func(http.HandlerFunc) http.Handl
 			if err != nil {
 				if errors.Is(err, auth.ErrInvalidSession) {
 					ClearSessionCookie(w)
-					http.Error(w, "unauthorized", http.StatusUnauthorized)
+					apierr.Write(w, apierr.Unauthorized)
 					return
 				}
-				slog.Error("session validation failed", "error", err)
-				http.Error(w, "internal server error", http.StatusInternalServerError)
+				slog.ErrorContext(r.Context(), "session validation failed", "error", err)
+				apierr.Write(w, apierr.Internal)
 				return
 			}
 

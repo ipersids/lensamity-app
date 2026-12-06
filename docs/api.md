@@ -12,6 +12,7 @@ This guide lists the API endpoints and shows how the main requests work. See the
 - Send JSON with `Content-Type: application/json`. Upload image files separately to the storage URL returned by the API.
 - `{username}` is the account username. Photo and avatar upload IDs are UUIDs.
 - Data responses use JSON. `204` responses and successful upload-completion responses have no body.
+- The server sets a `Request-ID` header on every response and logs it as `request_id`. Quote it when reporting an error.
 
 ## Authentication
 
@@ -32,7 +33,7 @@ All endpoints require login unless marked public. Viewing public profiles also r
 
 Usernames are normalized and must be 3–32 characters: Latin letters, numbers, underscores, or hyphens. Reserved and taken names cannot be used. Display names must be 3–32 characters; signup uses the username if no display name is given. Passwords must contain 15–128 printable characters and pass the strength check.
 
-Signup returns `400` for invalid input or `409` for an unavailable username. Login returns `400` for a bad request or `401` for incorrect credentials. The availability check returns `400` if `username` is missing; invalid names can return `200` with `validationError`.
+Signup returns `400` for invalid input or `409` for an unavailable username. Login returns `400` for missing fields or `401 invalid_credentials` for incorrect credentials. The availability check returns `400` if `username` is missing; invalid names can return `200` with `validationError`.
 
 Example login request:
 
@@ -96,9 +97,9 @@ sequenceDiagram
 
 The `/me` routes change your own account. Set `visibility` to `public` or `private`. The `about` text can be up to 300 characters; leaving it out clears it. Invalid profile values return `400`.
 
-New usernames follow the signup rules. Invalid or taken names return `400`. Changing your username changes your profile address.
+New usernames follow the signup rules. Invalid names return `400`; taken or reserved names return `409 username_taken`. Changing your username changes your profile address.
 
-To change a password, provide the current password and a different valid new password. With `revokeAll: true`, all sessions end and the current browser gets a new session. Otherwise, only the current session is replaced. The web UI sends `true`. Invalid passwords return `400`; a password changed by another request can return `409`.
+To change a password, provide the current password and a different valid new password. With `revokeAll: true`, all sessions end and the current browser gets a new session. Otherwise, only the current session is replaced. The web UI sends `true`. Invalid passwords return `400`; a password changed by another request returns `409 password_changed`.
 
 Profile response fields:
 
@@ -122,7 +123,7 @@ Private visibility hides photos, but signed-in users can still see basic profile
 | GET | `/api/users/{username}/photos` | Optional query parameters: `limit`, `cursor` | `200` with gallery permissions and a page of photos |
 | GET | `/api/users/{username}/photos/{id}` | No body | `200` with `photo` and optional `previousPhotoID` / `nextPhotoID` |
 
-`limit` defaults to 24 and must be a positive integer. Values above 100 are reduced to 100. To load more photos, send the returned `nextCursor` as `cursor` without changing it. No `nextCursor` means there are no more pages. Invalid limits return `400`; invalid cursors currently return `500`.
+`limit` defaults to 24 and must be a positive integer. Values above 100 are reduced to 100. To load more photos, send the returned `nextCursor` as `cursor` without changing it. No `nextCursor` means there are no more pages. Invalid limits or cursors return `400`.
 
 The response contains `canEdit`, `canViewPhotos`, `photoCount`, `items`, and optional `nextCursor`. Here, `photoCount` counts this page's items. An empty gallery returns `items: []`. A private gallery viewed by a non-owner returns `200` with `canViewPhotos: false`, `photoCount: 0`, and `items: null`.
 
@@ -145,7 +146,7 @@ Each photo contains:
 
 Dates use `YYYY-MM-DD`. `header` holds signed request headers, with arrays of strings as values; `{}` is just an example. A gallery item can have `isReady: false` when no image request is available.
 
-Opening someone else's private photo returns `403`. Invalid photo IDs return `400`; missing photos return `404`. Other error responses vary between these endpoints; see the handlers for details.
+Opening someone else's private photo returns `403`. Invalid photo IDs return `400`; missing photos return `404`.
 
 ### Protected photo access sequence
 
@@ -204,7 +205,7 @@ First, request an upload link:
 - `title` and `description` are optional. The database limits them to 120 and 2,000 characters. The handler does not yet return specific validation errors for these limits.
 - Each account can have one active photo/upload per date. A date already in use returns `409 photo_already_exists`.
 
-Invalid dates or types return `400`; a file over the size limit returns `413`.
+Invalid dates return `400`, unsupported types `415`, and a file over the size limit `413`.
 
 Next, copy every `formDataValues` entry into `FormData` unchanged, add the file as `file`, and POST it to the returned storage URL. Let the browser set the multipart boundary.
 
@@ -257,7 +258,7 @@ Photo and avatar upload links last ten minutes. Daily detection of abandoned upl
 
 Follow the photo upload flow, using the returned `uploadID` to complete the avatar upload. Use JPEG, PNG, or WebP, up to 1 MiB. Completion returns `404` for an expired or missing upload.
 
-Avatar completion checks the image bytes too. It returns `422` for invalid images, dimensions over 4,096 pixels, more than 16 million pixels, or a width-to-height ratio over 3:1 in either direction. Size/type errors return `413`/`415` during completion. The initial upload request uses `400` for unsupported types and `413` for excessive size.
+Avatar completion checks the image bytes too. It returns `422` for invalid images, dimensions over 4,096 pixels, more than 16 million pixels, or a width-to-height ratio over 3:1 in either direction. Size/type errors return `413`/`415` during completion. The initial upload request returns the same `413`/`415`.
 
 ## Health
 
@@ -274,7 +275,7 @@ Avatar completion checks the image bytes too. It returns `422` for invalid image
 
 ## Errors and notes
 
-Handlers using `WriteError` return JSON:
+Every API error returns JSON with a stable `code` and a non-empty `message`:
 
 ```json
 {
@@ -285,8 +286,23 @@ Handlers using `WriteError` return JSON:
 }
 ```
 
-Some middleware and user handlers return plain text instead, including some `401`, `403`, `404`, and `500` errors. Check the HTTP status and handle both formats.
+Clients should branch on `code`, not on `message`. Codes are listed in `server/internal/handler/errors.go` and `server/internal/apierr/apierr.go`. Common ones:
 
-Most JSON request bodies have an 8 KiB limit and reject unknown fields. Image limits are separate because files go directly to storage. Database or storage failures may return `500`; authentication and upload timeouts return `504`.
+| Status | Code | When |
+|---|---|---|
+| `400` | `malformed_json`, `malformed_id`, `missing_fields` | The request can't be read |
+| `400` | `invalid_*` | A value fails validation |
+| `401` | `unauthorized` | No valid session |
+| `401` | `invalid_credentials` | Wrong username or password at login |
+| `403` | `photo_forbidden` | Private photo |
+| `404` | `*_not_found` | The resource doesn't exist |
+| `409` | `username_taken`, `photo_already_exists`, `password_changed` | Conflicts with current state |
+| `413` | `body_too_large`, `file_too_large` | Over a size limit |
+| `415` | `unsupported_file_type` | Not JPEG, PNG or WebP |
+| `422` | `invalid_image`, `image_*_exceeded` | Avatar image fails checks |
+| `500` | `internal_error` | Server failure; details are only in the server logs |
+| `504` | `timeout` | A database or storage call took too long |
+
+Most JSON request bodies have an 8 KiB limit and reject unknown fields. Image limits are separate because files go directly to storage.
 
 `/session-cleanup` and `/storage-cleanup` run in a separate Neon function. They are not Go API routes for the browser.

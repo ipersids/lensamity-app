@@ -2,11 +2,10 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"lensamity/internal/apierr"
 	"lensamity/internal/auth"
 	"lensamity/internal/middleware"
-	"log/slog"
 	"net/http"
 	"reflect"
 	"time"
@@ -53,50 +52,26 @@ type SignupResponse struct {
 	DisplayName string `json:"displayName"`
 }
 
-func (h *AuthHandler) Signup(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
-
+func (h *AuthHandler) Signup(w http.ResponseWriter, r *http.Request) error {
 	var req SignupRequest
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
 	}
 
 	if req.Username == "" || req.Password == "" {
-		WriteError(w, http.StatusBadRequest, "invalid_signup", "username and password are required")
-		return
+		return errMissingCredentials
 	}
 
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	user, err := h.authService.Signup(ctx, req.Username, req.DisplayName, req.Password)
-
 	if err != nil {
-		if errors.Is(err, auth.ErrUsernameUnavailable) {
-			WriteError(w, http.StatusConflict, "username_taken", "username is not available")
-			return
-		}
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, auth.ErrInternal) {
-			slog.Error("Signup: request failed", "error", err)
-			WriteError(w, statusForAuthError(err), "internal_error", "something went wrong")
-			return
-		}
-		WriteError(w, http.StatusBadRequest, "invalid_signup", err.Error())
-		return
+		return signupError(err)
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	err = json.NewEncoder(w).Encode(SignupResponse{Username: user.UsernameKey, DisplayName: user.UsernameDisplay})
-
-	if err != nil {
-		slog.Error("Signup: failed to encode response", "error", err)
-	}
+	writeJSON(w, http.StatusCreated, SignupResponse{Username: user.UsernameKey, DisplayName: user.UsernameDisplay})
+	return nil
 }
 
 type LoginRequest struct {
@@ -109,98 +84,75 @@ type LoginResponse struct {
 	DisplayName string `json:"displayName"`
 }
 
-func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
-
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) error {
 	var req LoginRequest
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
 	}
 
 	if req.Username == "" || req.Password == "" {
-		WriteError(w, http.StatusBadRequest, "invalid_request", "username and password are required")
-		return
+		return errMissingCredentials
 	}
 
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
 	user, err := h.authService.Login(ctx, req.Username, req.Password)
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidCredentials) {
-			WriteError(w, http.StatusUnauthorized, "invalid_credentials", "")
-			return
+			return errInvalidCredentials
 		}
-		slog.Error("Login request failed", "error", err)
-		WriteError(w, statusForAuthError(err), "internal_error", "something went wrong")
-		return
+		return err
 	}
 
 	middleware.SetSessionCookie(w, user.CookieToken, user.CookieExpiredAt)
-	w.Header().Set("Content-Type", "application/json")
-	err = json.NewEncoder(w).Encode(LoginResponse{
+	writeJSON(w, http.StatusOK, LoginResponse{
 		Username:    user.Username,
 		DisplayName: user.DisplayName,
 	})
-
-	if err != nil {
-		slog.Error("Login: failed to encode response", "error", err)
-	}
+	return nil
 }
 
-func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) error {
 	cookie, err := r.Cookie(middleware.SessionCookieName)
 	if errors.Is(err, http.ErrNoCookie) {
 		middleware.ClearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
-		return
+		return nil
 	}
 	if err != nil {
 		middleware.ClearSessionCookie(w)
-		WriteError(w, http.StatusBadRequest, "invalid_cookie", "invalid session cookie")
-		return
+		return errInvalidCookie
 	}
 
-	err = h.authService.Logout(ctx, cookie.Value)
-	if err != nil {
-		slog.Error("Logout request failed", "error", err)
-		WriteError(w, statusForAuthError(err), "internal_error", "something went wrong")
-		return
-	}
-
-	middleware.ClearSessionCookie(w)
-	w.WriteHeader(http.StatusNoContent)
-}
-
-func (h *AuthHandler) LogoutAll(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
-	}
-
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
-	err := h.authService.LogoutAll(ctx, userID)
-	if err != nil {
-		slog.Error("LogoutAll request failed", "error", err)
-		WriteError(w, statusForAuthError(err), "internal_error", "something went wrong")
-		return
+	if err := h.authService.Logout(ctx, cookie.Value); err != nil {
+		return err
 	}
 
 	middleware.ClearSessionCookie(w)
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (h *AuthHandler) LogoutAll(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	if err := h.authService.LogoutAll(ctx, userID); err != nil {
+		return err
+	}
+
+	middleware.ClearSessionCookie(w)
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 type UpdateMyPasswordRequest struct {
@@ -209,40 +161,30 @@ type UpdateMyPasswordRequest struct {
 	RevokeAll   bool   `json:"revokeAll"`
 }
 
-func (h *AuthHandler) UpdateMyPassword(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
-
+func (h *AuthHandler) UpdateMyPassword(w http.ResponseWriter, r *http.Request) error {
 	var req UpdateMyPasswordRequest
-
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "malformed JSON")
-		return
+	if err := decodeJSON(w, r, &req); err != nil {
+		return err
 	}
 
 	if req.NewPassword == "" || req.OldPassword == "" {
-		WriteError(w, http.StatusBadRequest, "malformed_json", "missing field")
-		return
+		return errMissingPasswords
 	}
 
-	userID, ok := r.Context().Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
-	username, ok := r.Context().Value(middleware.UsernameKey).(string)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+	username, err := usernameFrom(r)
+	if err != nil {
+		return err
 	}
 
 	cookie, err := r.Cookie(middleware.SessionCookieName)
 	if err != nil {
 		middleware.ClearSessionCookie(w)
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+		return apierr.Unauthorized
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -257,30 +199,16 @@ func (h *AuthHandler) UpdateMyPassword(w http.ResponseWriter, r *http.Request) {
 		RevokeAll:           req.RevokeAll,
 	})
 	if err != nil {
-		if errors.Is(err, auth.ErrInvalidCredentials) {
-			WriteError(w, http.StatusBadRequest, "invalid_old_password", "current password is incorrect. Check for typos and try again.")
-			return
-		}
-		if errors.Is(err, auth.ErrNewPasswordValidation) {
-			WriteError(w, http.StatusBadRequest, "invalid_new_password", err.Error())
-			return
-		}
-		if errors.Is(err, auth.ErrPasswordChanged) {
-			WriteError(w, http.StatusConflict, "invalid_new_password", "password was changed in another session. Enter your current password and try again.")
-			return
-		}
 		if errors.Is(err, auth.ErrInvalidSession) {
 			middleware.ClearSessionCookie(w)
-			WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-			return
+			return apierr.Unauthorized
 		}
-		slog.Error("UpdatePassword: request failed", "error", err)
-		WriteError(w, statusForAuthError(err), "internal_error", "something went wrong")
-		return
+		return updatePasswordError(err)
 	}
 
 	middleware.SetSessionCookie(w, result.CookieToken, result.CookieExpiredAt)
 	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 type SessionResponse struct {
@@ -288,31 +216,25 @@ type SessionResponse struct {
 	DisplayName string `json:"displayName"`
 }
 
-func (h *AuthHandler) Session(w http.ResponseWriter, r *http.Request) {
-	userID, ok := r.Context().Value(middleware.UserIDKey).(uuid.UUID)
-	if !ok {
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+func (h *AuthHandler) Session(w http.ResponseWriter, r *http.Request) error {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return err
 	}
 
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 	defer cancel()
 
 	user, err := h.authService.SessionOwner(ctx, userID)
 	if err != nil {
-		slog.Error("Session request failed", "error", err)
-		WriteError(w, http.StatusUnauthorized, "unauthorized", "")
-		return
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return apierr.Unauthorized
+		}
+		return err
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(SessionResponse{Username: user.UsernameKey, DisplayName: user.UsernameDisplay})
-
-	if err != nil {
-		slog.Error("Session: failed to encode response", "error", err)
-	}
+	writeJSON(w, http.StatusOK, SessionResponse{Username: user.UsernameKey, DisplayName: user.UsernameDisplay})
+	return nil
 }
 
 type UsernameAvailabilityResponse struct {
@@ -320,42 +242,70 @@ type UsernameAvailabilityResponse struct {
 	ValidationError string `json:"validationError,omitempty"`
 }
 
-func (h *AuthHandler) UsernameAvailability(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query()
-
-	var username string
-	if username = query.Get("username"); username == "" {
-		WriteError(w, http.StatusBadRequest, "invalid_params", "username parameter is required")
-		return
+func (h *AuthHandler) UsernameAvailability(w http.ResponseWriter, r *http.Request) error {
+	username := r.URL.Query().Get("username")
+	if username == "" {
+		return errMissingUsernameParam
 	}
 
-	ctx := r.Context()
-	ctx, cancel := context.WithTimeout(ctx, 1*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 1*time.Second)
 	defer cancel()
 
 	isAvailable, err := h.authService.UsernameExists(ctx, username)
 	response := UsernameAvailabilityResponse{Available: isAvailable}
-	if err != nil && !errors.Is(err, auth.ErrUsernameValidationFailed) {
-		slog.Error("Username availability request failed", "error", err)
-		WriteError(w, http.StatusInternalServerError, "internal_service_error", "")
-		return
-	}
-
-	if errors.Is(err, auth.ErrUsernameValidationFailed) {
-		response.ValidationError = err.Error()
-	}
-
-	w.WriteHeader(http.StatusOK)
-	err = json.NewEncoder(w).Encode(response)
-
 	if err != nil {
-		slog.Error("UsernameAvailability: failed to encode response", "error", err)
+		if !errors.Is(err, auth.ErrUsernameValidationFailed) {
+			return err
+		}
+		response.ValidationError = errInvalidUsername.Message
+	}
+
+	writeJSON(w, http.StatusOK, response)
+	return nil
+}
+
+var passwordRules = []struct {
+	err     error
+	message string
+}{
+	{auth.ErrPasswordTooShort, "password must be at least 15 characters"},
+	{auth.ErrPasswordTooLong, "password must be at most 128 characters"},
+	{auth.ErrPasswordInvalidChars, "password contains invalid characters"},
+	{auth.ErrPasswordTooWeak, "password is too weak and easy to guess"},
+	{auth.ErrPasswordUnchanged, "new password must be different from the current one"},
+}
+
+func passwordError(code string, err error) error {
+	for _, rule := range passwordRules {
+		if errors.Is(err, rule.err) {
+			return apierr.New(http.StatusBadRequest, code, rule.message)
+		}
+	}
+	return err
+}
+
+func signupError(err error) error {
+	switch {
+	case errors.Is(err, auth.ErrUsernameUnavailable):
+		return errUsernameTaken
+	case errors.Is(err, auth.ErrUsernameInvalid):
+		return errInvalidUsername
+	case errors.Is(err, auth.ErrDisplayNameLength):
+		return errInvalidDisplayName
+	default:
+		return passwordError("invalid_password", err)
 	}
 }
 
-func statusForAuthError(err error) int {
-	if errors.Is(err, context.DeadlineExceeded) {
-		return http.StatusGatewayTimeout
+func updatePasswordError(err error) error {
+	switch {
+	case errors.Is(err, auth.ErrInvalidCredentials):
+		return errInvalidOldPassword
+	case errors.Is(err, auth.ErrPasswordChanged):
+		return errPasswordChanged
+	case errors.Is(err, auth.ErrNewPasswordValidation):
+		return passwordError("invalid_new_password", err)
+	default:
+		return err
 	}
-	return http.StatusInternalServerError
 }

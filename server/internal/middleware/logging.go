@@ -12,7 +12,8 @@ func Logging(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 
-		slog.Info(
+		slog.InfoContext(
+			r.Context(),
 			"request",
 			"method", r.Method,
 			"uri", r.RequestURI,
