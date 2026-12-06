@@ -68,6 +68,14 @@ const isApiError = (value: unknown): value is ApiError => {
   );
 };
 
+const SESSION_EXPIRED = "Your session has expired. Log in again to continue.";
+const GENERIC_ERROR = "Something went wrong. Try again.";
+
+const messageFor = (code: string, message: string): string => {
+  if (Object.hasOwn(ERROR_MESSAGES, code)) return ERROR_MESSAGES[code];
+  return message || GENERIC_ERROR;
+};
+
 export const getApiError = (error: unknown): ApiError => {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
@@ -82,22 +90,22 @@ export const getApiError = (error: unknown): ApiError => {
     const { data, status } = error.response;
 
     if (isApiError(data)) {
-      if (status === 401) {
-        return {
-          status,
-          error: {
-            code: "unauthorized",
-            message: "Your session has expired. Log in again to continue.",
-          },
-        };
-      }
-
       const { code, message } = data.error;
       return {
         status,
         error: {
           code,
-          message: ERROR_MESSAGES[code] ?? message,
+          message: code === "unauthorized" ? SESSION_EXPIRED : messageFor(code, message),
+        },
+      };
+    }
+
+    if (status === 401) {
+      return {
+        status,
+        error: {
+          code: "unauthorized",
+          message: SESSION_EXPIRED,
         },
       };
     }
@@ -106,7 +114,7 @@ export const getApiError = (error: unknown): ApiError => {
       status,
       error: {
         code: `http_${status}`,
-        message: "Something went wrong. Try again.",
+        message: GENERIC_ERROR,
       },
     };
   }
@@ -114,7 +122,7 @@ export const getApiError = (error: unknown): ApiError => {
   return {
     error: {
       code: "unknown_error",
-      message: error instanceof Error ? error.message : "Something went wrong.",
+      message: error instanceof Error && error.message ? error.message : GENERIC_ERROR,
     },
   };
 };
