@@ -174,6 +174,9 @@ func (ps *PhotoService) UploadPhotoComplete(ctx context.Context, p UploadPhotoCo
 
 	pendingUploadData, err := ps.repo.pendingPhotoUpload(ctx, pendingPhotoUploadParams{ID: p.ID, OwnerUserID: p.OwnerUserID})
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrPhotoNotFound
+		}
 		return fmt.Errorf("%w: complete photo upload: %w", ErrInternal, err)
 	}
 
