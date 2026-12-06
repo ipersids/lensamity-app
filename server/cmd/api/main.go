@@ -35,18 +35,18 @@ func (h *handlers) registerRoutes(mux *http.ServeMux, authRequiredMiddleware fun
 	mux.HandleFunc("GET /api/auth/username-availability", h.auth.UsernameAvailability)
 
 	// 2. Profile and photo viewing (requires login)
-	mux.HandleFunc("GET /api/users/{username}", authRequiredMiddleware(h.user.GetUserProfile))
-	mux.HandleFunc("GET /api/users/{username}/photos", authRequiredMiddleware(h.user.GetUserPhotos))
-	mux.HandleFunc("GET /api/users/{username}/photos/{id}", authRequiredMiddleware(h.user.GetUserPhotoByID))
+	mux.HandleFunc("GET /api/users/{username}", authRequiredMiddleware(handler.Handle(h.user.GetUserProfile)))
+	mux.HandleFunc("GET /api/users/{username}/photos", authRequiredMiddleware(handler.Handle(h.user.GetUserPhotos)))
+	mux.HandleFunc("GET /api/users/{username}/photos/{id}", authRequiredMiddleware(handler.Handle(h.user.GetUserPhotoByID)))
 
 	// 3. Strict Session Protected routes
 	mux.HandleFunc("POST /api/photos/upload", authRequiredMiddleware(h.photo.UploadIntent))
 	mux.HandleFunc("POST /api/photos/{id}/complete", authRequiredMiddleware(h.photo.UploadComplete))
 	mux.HandleFunc("DELETE /api/photos/{id}", authRequiredMiddleware(h.photo.Delete))
 
-	mux.Handle("DELETE /api/users/me", authRequiredMiddleware(h.user.DeleteMyProfile))
-	mux.Handle("PUT /api/users/me/profile", authRequiredMiddleware(h.user.UpdateMyProfile))
-	mux.Handle("PUT /api/users/me/username", authRequiredMiddleware(h.user.UpdateMyUsername))
+	mux.Handle("DELETE /api/users/me", authRequiredMiddleware(handler.Handle(h.user.DeleteMyProfile)))
+	mux.Handle("PUT /api/users/me/profile", authRequiredMiddleware(handler.Handle(h.user.UpdateMyProfile)))
+	mux.Handle("PUT /api/users/me/username", authRequiredMiddleware(handler.Handle(h.user.UpdateMyUsername)))
 	mux.Handle("PUT /api/users/me/password", authRequiredMiddleware(h.auth.UpdateMyPassword))
 	mux.Handle("POST /api/users/me/avatar/uploads", authRequiredMiddleware(h.photo.UploadAvatarIntent))
 	mux.Handle("POST /api/users/me/avatar/uploads/{id}/complete", authRequiredMiddleware(h.photo.UploadAvatarComplete))
