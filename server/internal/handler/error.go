@@ -26,7 +26,9 @@ func WriteError(w http.ResponseWriter, status int, code, message string) {
 		},
 	})
 
-	slog.Error("Request failed", code, message)
+	if status >= 400 && status < 500 {
+		slog.Warn("request failed", "status", status, "code", code)
+	}
 
 	if err != nil {
 		slog.Error("failed to encode error response", "error", err)

@@ -207,7 +207,8 @@ func (ph *PhotoHandler) Delete(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusNotFound, "photo_not_found", "photo not found")
 			return
 		}
-		WriteError(w, http.StatusInternalServerError, "internal_server_error", "something went wrong")
+		slog.Error("Delete: request failed", "error", err)
+		WriteError(w, statusForPhotoError(err), "internal_error", "something went wrong")
 		return
 	}
 
