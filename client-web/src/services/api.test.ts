@@ -1,0 +1,88 @@
+// AI-generated: unit tests for getApiError.
+
+import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
+import { describe, expect, it } from "vitest";
+import { ERROR_MESSAGES } from "../constants/errorMessages";
+import { getApiError } from "./api";
+
+const GENERIC_ERROR = "Something went wrong. Try again.";
+
+const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
+
+const httpError = (status: number, data: unknown, headers: Record<string, string> = {}) =>
+  new AxiosError(
+    "Request failed",
+    "ERR_BAD_RESPONSE",
+    config,
+    {},
+    {
+      status,
+      statusText: "",
+      data,
+      headers,
+      config,
+    },
+  );
+
+const body = (code: string, message: string) => ({ error: { code, message } });
+
+describe("getApiError", () => {
+  it("returns network_error when there is no response", () => {
+    const err = new AxiosError("Network Error", "ERR_NETWORK", config, {});
+
+    expect(getApiError(err)).toMatchObject({
+      error: { code: "network_error", message: "Unable to reach the server. Try again." },
+    });
+  });
+
+  it("uses the catalogue message for a known code", () => {
+    const err = httpError(401, body("invalid_credentials", "invalid credentials"));
+
+    expect(getApiError(err)).toMatchObject({
+      status: 401,
+      error: { code: "invalid_credentials", message: ERROR_MESSAGES.invalid_credentials },
+    });
+  });
+
+  it("uses the server message for an unknown code", () => {
+    const err = httpError(400, body("invalid_about", "About is too long."));
+
+    expect(getApiError(err)).toMatchObject({
+      status: 400,
+      error: { code: "invalid_about", message: "About is too long." },
+    });
+  });
+
+  it("falls back to generic text when the message is empty", () => {
+    const err = httpError(500, body("internal_error", ""));
+
+    expect(getApiError(err).error.message).toBe(GENERIC_ERROR);
+  });
+
+  it("ignores prototype keys as codes", () => {
+    const err = httpError(400, body("constructor", "Bad request."));
+
+    expect(getApiError(err).error.message).toBe("Bad request.");
+  });
+
+  it("returns http_<status> for a non-JSON body", () => {
+    const err = httpError(502, "<html>Bad Gateway</html>");
+
+    expect(getApiError(err)).toMatchObject({
+      status: 502,
+      error: { code: "http_502", message: GENERIC_ERROR },
+    });
+  });
+
+  it("uses the message of a plain Error", () => {
+    expect(getApiError(new Error("Choose an image."))).toMatchObject({
+      error: { code: "unknown_error", message: "Choose an image." },
+    });
+  });
+
+  it("uses generic text for a non-Error value", () => {
+    expect(getApiError("boom")).toMatchObject({
+      error: { code: "unknown_error", message: GENERIC_ERROR },
+    });
+  });
+});

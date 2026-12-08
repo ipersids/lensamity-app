@@ -40,6 +40,8 @@ jobs:
         run: pnpm run lint
       - name: Run Biome format check
         run: pnpm run format:check
+      - name: Run frontend tests
+        run: pnpm run test
 
   backend_check:
     runs-on: ubuntu-latest
