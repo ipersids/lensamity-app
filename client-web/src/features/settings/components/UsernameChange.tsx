@@ -3,6 +3,8 @@ import { Dialog } from "radix-ui";
 import { useState } from "react";
 import useUpdateUsername from "../../../hooks/useUpdateUsername";
 import useUsernameAvailability from "../../../hooks/useUsernameAvailability";
+import { getErrorMessage } from "../../../services/api";
+import FormError from "../../FormError";
 
 const UsernameChange = ({ username }: { username: string }) => {
   const [open, setOpen] = useState<boolean>(false);
@@ -13,19 +15,20 @@ const UsernameChange = ({ username }: { username: string }) => {
     delay: 500,
   });
   const updateUsername = useUpdateUsername();
+  const error = updateUsername.isError ? getErrorMessage(updateUsername.error) : "";
 
   const handleOpenChange = (isOpen: boolean) => {
+    if (updateUsername.isPending) return;
     setOpen(isOpen);
 
     if (!isOpen) {
       setNewUsername("");
+      updateUsername.reset();
     }
   };
 
-  const handleSaveChanges = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-    e.stopPropagation();
-    e.preventDefault();
-
+  const handleSaveChanges = () => {
+    if (updateUsername.isPending) return;
     updateUsername.mutate(newUsername, {
       onSuccess: () => handleOpenChange(false),
     });
@@ -60,6 +63,7 @@ const UsernameChange = ({ username }: { username: string }) => {
                 value={newUsername}
                 onChange={(event) => {
                   event.preventDefault();
+                  if (updateUsername.isError) updateUsername.reset();
                   setNewUsername(event.target.value);
                 }}
                 aria-describedby="new_username_note"
@@ -75,26 +79,34 @@ const UsernameChange = ({ username }: { username: string }) => {
               >
                 {statusMsg}
               </p>
+              <FormError id="error-change-username" message={error} />
             </fieldset>
             <div className="dialog-actions">
               <Dialog.Close asChild>
-                <button className="dialog-cancel-button" type="button">
+                <button
+                  className="dialog-cancel-button"
+                  type="button"
+                  disabled={updateUsername.isPending}
+                >
                   Cancel
                 </button>
               </Dialog.Close>
-              <Dialog.Close asChild>
-                <button
-                  className="dialog-save-button"
-                  type="button"
-                  onClick={(e) => handleSaveChanges(e)}
-                  disabled={status !== "available" || updateUsername.isPending}
-                >
-                  Save changes
-                </button>
-              </Dialog.Close>
+              <button
+                className="dialog-save-button"
+                type="button"
+                onClick={handleSaveChanges}
+                disabled={status !== "available" || updateUsername.isPending}
+              >
+                Save changes
+              </button>
             </div>
             <Dialog.Close asChild>
-              <button className="dialog-close-button" type="button" aria-label="Close">
+              <button
+                className="dialog-close-button"
+                type="button"
+                aria-label="Close"
+                disabled={updateUsername.isPending}
+              >
                 <XMarkIcon />
               </button>
             </Dialog.Close>

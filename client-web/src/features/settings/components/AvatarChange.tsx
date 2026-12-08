@@ -5,6 +5,7 @@ import type { Area } from "react-easy-crop";
 import Cropper from "react-easy-crop";
 import useUpdateAvatar from "../../../hooks/useUpdateAvatar";
 import { getErrorMessage } from "../../../services/api";
+import FormError from "../../FormError";
 
 const outputSize = 512;
 const initialCrop = { x: 0, y: 0 };
@@ -219,13 +220,7 @@ const AvatarChange = () => {
             />
           </label>
 
-          <p
-            className="dialog-field-note dialog-field-note-error"
-            aria-live="polite"
-            hidden={!error}
-          >
-            {error}
-          </p>
+          <FormError id="error-change-avatar" message={error} />
           <div className="dialog-actions">
             <Dialog.Close asChild>
               <button className="dialog-cancel-button" type="button" disabled={isSaving}>

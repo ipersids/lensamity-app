@@ -3,7 +3,7 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
-import { ApiError, getApiError, getErrorMessage } from "./api";
+import { ApiError, getApiError, getErrorMessage, getSupportErrorMessage } from "./api";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
 
@@ -116,5 +116,23 @@ describe("getErrorMessage", () => {
     const err = httpError(401, body("invalid_credentials", "invalid credentials"));
 
     expect(getErrorMessage(err)).toBe(ERROR_MESSAGES.invalid_credentials);
+  });
+});
+
+describe("getSupportErrorMessage", () => {
+  it("adds the request ID when present", () => {
+    const err = httpError(500, body("internal_error", "Internal error."), {
+      "request-id": "req-1",
+    });
+
+    expect(getSupportErrorMessage(err)).toBe(
+      "Error: Internal error. Contact us if the error occurs again. (ref: req-1)",
+    );
+  });
+
+  it("omits the reference without a request ID", () => {
+    expect(getSupportErrorMessage(new Error("Failed."))).toBe(
+      "Error: Failed. Contact us if the error occurs again.",
+    );
   });
 });

@@ -2,18 +2,30 @@ import { TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import useDeleteAvatar from "../../../hooks/useDeleteAvatar";
+import { getErrorMessage } from "../../../services/api";
+import FormError from "../../FormError";
 
 const AvatarDelete = () => {
   const [open, setOpen] = useState(false);
   const deleteAvatar = useDeleteAvatar();
+  const error = deleteAvatar.isError ? getErrorMessage(deleteAvatar.error) : "";
+
+  const handleOpenChange = (isOpen: boolean) => {
+    if (deleteAvatar.isPending) return;
+    setOpen(isOpen);
+
+    if (!isOpen) {
+      deleteAvatar.reset();
+    }
+  };
 
   const handleDelete = () => {
-    deleteAvatar.mutate();
-    setOpen(false);
+    if (deleteAvatar.isPending) return;
+    deleteAvatar.mutate(undefined, { onSuccess: () => handleOpenChange(false) });
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger asChild>
         <button
           className="settings-avatar-button settings-avatar-delete-button"
@@ -31,6 +43,7 @@ const AvatarDelete = () => {
           <Dialog.Description className="dialog-description">
             Your current profile photo cannot be restored after deletion. Please be certain.
           </Dialog.Description>
+          <FormError id="error-delete-avatar" message={error} />
           <div className="dialog-actions">
             <Dialog.Close asChild>
               <button

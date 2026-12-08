@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Navigate } from "react-router";
+import { getErrorMessage } from "../../../services/api";
 import type { Visibility } from "../../../services/users";
 import { useUser } from "../../../stores/auth";
+import FormError from "../../FormError";
 import { useProfile, useUpdateProfile } from "../../profile";
 import AvatarSettings from "./AvatarSettings";
 
@@ -17,6 +19,11 @@ const ProfileUpdate = ({ username, displayName, about, visibility }: ProfileUpda
   const [updatedDisplayName, setUpdatedDisplayName] = useState<string | undefined>(displayName);
   const [updatedAbout, setUpdatedAbout] = useState<string | undefined>(about);
   const [updatedVisibility, setUpdatedVisibility] = useState<Visibility>(visibility);
+  const error = updateProfile.isError ? getErrorMessage(updateProfile.error) : "";
+
+  const clearError = () => {
+    if (updateProfile.isError) updateProfile.reset();
+  };
 
   const isUpdated =
     (updatedDisplayName !== displayName &&
@@ -40,6 +47,7 @@ const ProfileUpdate = ({ username, displayName, about, visibility }: ProfileUpda
   ) => {
     e.stopPropagation();
     e.preventDefault();
+    clearError();
     setUpdatedVisibility(value);
   };
 
@@ -55,6 +63,7 @@ const ProfileUpdate = ({ username, displayName, about, visibility }: ProfileUpda
             aria-describedby="profile-display-name-note"
             onChange={(e) => {
               e.preventDefault();
+              clearError();
               setUpdatedDisplayName(e.target.value === "" ? undefined : e.target.value);
             }}
           />
@@ -72,6 +81,7 @@ const ProfileUpdate = ({ username, displayName, about, visibility }: ProfileUpda
           maxLength={300}
           onChange={(e) => {
             e.preventDefault();
+            clearError();
             setUpdatedAbout(e.target.value === "" ? undefined : e.target.value);
           }}
         />
@@ -106,10 +116,11 @@ const ProfileUpdate = ({ username, displayName, about, visibility }: ProfileUpda
         className="settings-save-button"
         type="button"
         onClick={handleClick}
-        disabled={!isUpdated}
+        disabled={!isUpdated || updateProfile.isPending}
       >
         Update profile
       </button>
+      <FormError id="error-update-profile" message={error} />
     </>
   );
 };

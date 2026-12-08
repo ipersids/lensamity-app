@@ -116,3 +116,9 @@ export const getApiError = (error: unknown): ApiError => {
 };
 
 export const getErrorMessage = (error: unknown): string => getApiError(error).error.message;
+
+export const getSupportErrorMessage = (error: unknown): string => {
+  const { error: apiError, requestId } = getApiError(error);
+  const reference = requestId ? ` (ref: ${requestId})` : "";
+  return `Error: ${apiError.message} Contact us if the error occurs again.${reference}`;
+};
