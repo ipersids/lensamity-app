@@ -22,7 +22,11 @@ const SessionExpiryHandler = () => {
     const interceptorID = internalApi.interceptors.response.use(
       (response) => response,
       (error: unknown) => {
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
+        if (
+          axios.isAxiosError(error) &&
+          error.response?.status === 401 &&
+          useAuthStore.getState().user
+        ) {
           handleExpiredSession();
         }
 
