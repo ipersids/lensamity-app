@@ -38,21 +38,21 @@ func NewUserHandler(userService *users.UserService) (*UserHandler, error) {
 
 func userError(err error) error {
 	switch {
-	case errors.Is(err, users.ErrorGetUserProfile):
+	case errors.Is(err, users.ErrGetUserProfile):
 		return errUserNotFound
-	case errors.Is(err, users.ErrorForbiddenPhotoAccess):
+	case errors.Is(err, users.ErrForbiddenPhotoAccess):
 		return errPhotoForbidden
-	case errors.Is(err, users.ErrorNotFoundPhotoID):
+	case errors.Is(err, users.ErrNotFoundPhotoID):
 		return errPhotoNotFound
-	case errors.Is(err, users.ErrorInvalidCursor):
+	case errors.Is(err, users.ErrInvalidCursor):
 		return errInvalidCursor
 	case errors.Is(err, auth.ErrDisplayNameLength):
 		return errInvalidDisplayName
-	case errors.Is(err, users.ErrorInvalidAboutLength):
+	case errors.Is(err, users.ErrInvalidAboutLength):
 		return errInvalidAbout
-	case errors.Is(err, auth.ErrUsernameUnavailable), errors.Is(err, users.ErrorNewUsernameTaken):
+	case errors.Is(err, auth.ErrUsernameUnavailable), errors.Is(err, users.ErrNewUsernameTaken):
 		return errUsernameTaken
-	case errors.Is(err, users.ErrorNewUsernameInvalid):
+	case errors.Is(err, users.ErrNewUsernameInvalid):
 		return errInvalidUsername
 	default:
 		return err

@@ -31,13 +31,11 @@ var (
 	ErrImageTooManyPixels    = errors.New("image pixel count exceeded limits")
 	ErrPhotoNotFound         = errors.New("photo not found")
 	ErrAvatarUploadNotFound  = errors.New("avatar upload not found or expired")
-	ErrPhotoNotCompletable   = errors.New("photo cannot be completed")
 	ErrUploadNotFound        = errors.New("uploaded object not found")
 	ErrUploadMetadataMissing = errors.New("uploaded object is missing content type or length")
 	ErrUploadSizeMismatch    = errors.New("uploaded object size mismatch")
 	ErrPhotoAlreadyExists    = errors.New("a photo already exists for this date")
 	ErrDateOutOfRange        = errors.New("date must be within the last 7 days including today")
-	ErrUnauthorized          = errors.New("unauthorized")
 )
 
 const photoDateUniqueConstraint = "photos_owner_photo_date_active_unique"

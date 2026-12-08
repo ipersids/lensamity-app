@@ -49,15 +49,14 @@ func NewUserService(store *db.Store, s3Client *storage.Client) (*UserService, er
 }
 
 var (
-	ErrorGetUserProfile        = errors.New("user profile not found")
-	ErrorGetUserPhotoPage      = errors.New("photos not found")
-	ErrorInvalidCursor         = errors.New("invalid cursor")
-	ErrorInvalidAboutLength    = errors.New("about is longer than 300 characters")
-	ErrorNewUsernameInvalid    = errors.New("invalid new username")
-	ErrorNewUsernameTaken      = errors.New("new username is already taken")
-	ErrorFailedToDeleteProfile = errors.New("failed to delete profile")
-	ErrorForbiddenPhotoAccess  = errors.New("can't view this content")
-	ErrorNotFoundPhotoID       = errors.New("photo not found")
+	ErrGetUserProfile        = errors.New("user profile not found")
+	ErrInvalidCursor         = errors.New("invalid cursor")
+	ErrInvalidAboutLength    = errors.New("about is longer than 300 characters")
+	ErrNewUsernameInvalid    = errors.New("invalid new username")
+	ErrNewUsernameTaken      = errors.New("new username is already taken")
+	ErrFailedToDeleteProfile = errors.New("failed to delete profile")
+	ErrForbiddenPhotoAccess  = errors.New("can't view this content")
+	ErrNotFoundPhotoID       = errors.New("photo not found")
 )
 
 const (
@@ -79,7 +78,7 @@ func (s *UserService) GetUserProfile(ctx context.Context, username string) (*Get
 	profile, err := s.repo.profile(ctx, profileParams{Username: username})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %w", ErrorGetUserProfile, err)
+			return nil, fmt.Errorf("%w: %w", ErrGetUserProfile, err)
 		}
 		return nil, fmt.Errorf("get user profile: %w", err)
 	}
@@ -152,7 +151,7 @@ func (s *UserService) GetUserPhotos(ctx context.Context, p GetUserPhotosParams) 
 	accessProfile, err := s.repo.accessProfile(ctx, profileParams{Username: p.OwnerUsername})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %w", ErrorGetUserProfile, err)
+			return nil, fmt.Errorf("%w: %w", ErrGetUserProfile, err)
 		}
 		return nil, fmt.Errorf("get user profile: %w", err)
 	}
@@ -184,7 +183,7 @@ func (s *UserService) GetUserPhotos(ctx context.Context, p GetUserPhotosParams) 
 	photos, err := s.repo.photosPage(ctx, photoPageParams)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %w", ErrorGetUserProfile, err)
+			return nil, fmt.Errorf("%w: %w", ErrGetUserProfile, err)
 		}
 		return nil, fmt.Errorf("get user photos: %w", err)
 	}
@@ -254,19 +253,19 @@ func (s *UserService) GetUserPhotoByID(ctx context.Context, p GetUserPhotoByIDPa
 	accessProfile, err := s.repo.accessProfile(ctx, profileParams{Username: p.OwnerUsername})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %w", ErrorGetUserProfile, err)
+			return nil, fmt.Errorf("%w: %w", ErrGetUserProfile, err)
 		}
 		return nil, fmt.Errorf("get photo by id: %w", err)
 	}
 
 	if !canViewPhotos(owner{ID: accessProfile.ID, Visibility: accessProfile.ProfileVisibility}, p.ViewerID) {
-		return nil, ErrorForbiddenPhotoAccess
+		return nil, ErrForbiddenPhotoAccess
 	}
 
 	photoData, err := s.repo.photoByID(ctx, photoByIDParams{ownerID: accessProfile.ID, photoID: p.PhotoID})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("%w: %w", ErrorNotFoundPhotoID, err)
+			return nil, fmt.Errorf("%w: %w", ErrNotFoundPhotoID, err)
 		}
 		return nil, fmt.Errorf("get photo by id: %w", err)
 	}
@@ -335,7 +334,7 @@ type UpdateUsernameParams struct {
 func (s *UserService) UpdateUsername(ctx context.Context, p UpdateUsernameParams) (usename string, err error) {
 	newUsernameNormalized := auth.NormKey(p.NewUsername)
 	if err := auth.ValidateUsernameKey(newUsernameNormalized); err != nil {
-		return "", fmt.Errorf("%w: %w", ErrorNewUsernameInvalid, err)
+		return "", fmt.Errorf("%w: %w", ErrNewUsernameInvalid, err)
 	}
 
 	if newUsernameNormalized == p.Username {
@@ -346,7 +345,7 @@ func (s *UserService) UpdateUsername(ctx context.Context, p UpdateUsernameParams
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == usernameKeyUniqueConstraint {
-			return "", ErrorNewUsernameTaken
+			return "", ErrNewUsernameTaken
 		}
 		return "", err
 	}
@@ -356,7 +355,7 @@ func (s *UserService) UpdateUsername(ctx context.Context, p UpdateUsernameParams
 
 func (s *UserService) DeleteProfile(ctx context.Context, userID uuid.UUID) error {
 	if err := s.repo.deleteProfile(ctx, userID); err != nil {
-		return fmt.Errorf("%w: %w", ErrorFailedToDeleteProfile, err)
+		return fmt.Errorf("%w: %w", ErrFailedToDeleteProfile, err)
 	}
 
 	return nil
@@ -392,26 +391,26 @@ func encodePhotoCursor(photoDate time.Time, id uuid.UUID) (string, error) {
 
 func decodePhotoCursor(cursor string) (time.Time, uuid.UUID, error) {
 	if cursor == "" {
-		return time.Time{}, uuid.Nil, ErrorInvalidCursor
+		return time.Time{}, uuid.Nil, ErrInvalidCursor
 	}
 
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
-		return time.Time{}, uuid.Nil, fmt.Errorf("%w: %w", ErrorInvalidCursor, err)
+		return time.Time{}, uuid.Nil, fmt.Errorf("%w: %w", ErrInvalidCursor, err)
 	}
 
 	var payload photoCursor
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return time.Time{}, uuid.Nil, fmt.Errorf("%w json: %w", ErrorInvalidCursor, err)
+		return time.Time{}, uuid.Nil, fmt.Errorf("%w json: %w", ErrInvalidCursor, err)
 	}
 
 	photoDate, err := time.Parse(time.DateOnly, payload.PhotoDate)
 	if err != nil {
-		return time.Time{}, uuid.Nil, fmt.Errorf("%w date: %w", ErrorInvalidCursor, err)
+		return time.Time{}, uuid.Nil, fmt.Errorf("%w date: %w", ErrInvalidCursor, err)
 	}
 
 	if payload.ID == uuid.Nil {
-		return time.Time{}, uuid.Nil, fmt.Errorf("%w: empty id", ErrorInvalidCursor)
+		return time.Time{}, uuid.Nil, fmt.Errorf("%w: empty id", ErrInvalidCursor)
 	}
 
 	return photoDate, payload.ID, nil
@@ -421,7 +420,7 @@ func ValidateAboutLength(name string) error {
 	l := utf8.RuneCountInString(name)
 
 	if l > 300 {
-		return ErrorInvalidAboutLength
+		return ErrInvalidAboutLength
 	}
 
 	return nil
