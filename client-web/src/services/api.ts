@@ -122,3 +122,11 @@ export const getSupportErrorMessage = (error: unknown): string => {
   const reference = requestId ? ` (ref: ${requestId})` : "";
   return `Error: ${apiError.message} Contact us if the error occurs again.${reference}`;
 };
+
+const MAX_QUERY_RETRIES = 2;
+
+export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
+  if (failureCount >= MAX_QUERY_RETRIES) return false;
+  const { status } = getApiError(error);
+  return status === undefined || status >= 500;
+};

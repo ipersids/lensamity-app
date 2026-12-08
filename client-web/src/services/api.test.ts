@@ -3,7 +3,13 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
-import { ApiError, getApiError, getErrorMessage, getSupportErrorMessage } from "./api";
+import {
+  ApiError,
+  getApiError,
+  getErrorMessage,
+  getSupportErrorMessage,
+  shouldRetryQuery,
+} from "./api";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
 
@@ -133,6 +139,20 @@ describe("getSupportErrorMessage", () => {
   it("omits the reference without a request ID", () => {
     expect(getSupportErrorMessage(new Error("Failed."))).toBe(
       "Error: Failed. Contact us if the error occurs again.",
+    );
+  });
+});
+
+describe("shouldRetryQuery", () => {
+  it("does not retry 4xx responses", () => {
+    expect(shouldRetryQuery(0, httpError(404, body("user_not_found", "User not found.")))).toBe(
+      false,
+    );
+  });
+
+  it("retries network errors", () => {
+    expect(shouldRetryQuery(1, new AxiosError("Network Error", "ERR_NETWORK", config, {}))).toBe(
+      true,
     );
   });
 });
