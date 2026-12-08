@@ -1534,7 +1534,8 @@ footer {
   font-weight: 700;
 }
 
-.profile-unavailable {
+.profile-unavailable,
+.error-fallback {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -1559,20 +1560,23 @@ footer {
   width: 38px;
 }
 
-.profile-unavailable h1 {
+.profile-unavailable h1,
+.error-fallback h1 {
   margin: 8px 0 0;
   color: var(--text);
   font-size: clamp(1.8rem, 5vw, 2.4rem);
   line-height: 1.1;
 }
 
-.profile-unavailable p {
+.profile-unavailable p,
+.error-fallback p {
   margin: 0;
   max-width: 360px;
   line-height: 1.5;
 }
 
-.profile-unavailable a {
+.profile-unavailable a,
+.error-fallback button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1585,8 +1589,15 @@ footer {
 }
 
 .profile-unavailable a:hover,
-.profile-unavailable a:focus-visible {
+.profile-unavailable a:focus-visible,
+.error-fallback button:hover,
+.error-fallback button:focus-visible {
   background: var(--primary-hover);
+}
+
+.error-fallback button {
+  border: 0;
+  cursor: pointer;
 }
 
 @media (max-width: 1160px) {
