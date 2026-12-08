@@ -48,7 +48,7 @@ The browser uploads image files directly to object storage using a short-lived p
 
 ## Documentation
 
-| File | Description |
+| Document | Description |
 | ----- | ----------- |
 | [User guide](docs/user-guide.md) | Short instructions with screenshots for using the app. |
 | [Architecture guide](docs/architecture.md) | Application structure, request flow, and data model. |
@@ -58,4 +58,5 @@ The browser uploads image files directly to object storage using a short-lived p
 
 ## AI use
 
-I used Codex (5.5 and 6.1 Sol) and GitHub Copilot to draft documentation, learn more about the technologies in this project, review code, and generate some source files. I mark source files generated entirely or almost entirely by AI with a comment at the top.
+- **Course project:** I used Codex (5.5 and 6.1 Sol) and GitHub Copilot to draft documentation, learn the technologies, review code, and generate some source files. Source files written entirely or mostly by AI start with a comment that says so.
+- **After the course submission:** I use Claude Code for agentic-coding practice.
