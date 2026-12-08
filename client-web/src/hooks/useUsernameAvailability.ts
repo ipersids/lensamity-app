@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { validateUsername } from "../features/auth/validation";
-import { getApiError } from "../services/api";
+import { getErrorMessage } from "../services/api";
 import authService from "../services/auth";
 
 type UsernameAvailabilityStatus =
@@ -71,8 +71,7 @@ const useUsernameAvailability = ({
         }
       } catch (err: unknown) {
         if (!controller.signal.aborted) {
-          const msg = getApiError(err);
-          handleStatus("error", msg.error.message);
+          handleStatus("error", getErrorMessage(err));
         }
       }
     }, delay);

@@ -51,7 +51,7 @@ export const useAuthStore = create<AuthState>()(
           try {
             await authService.signup({ ...input });
           } catch (err: unknown) {
-            throw new Error(getApiError(err).error.message);
+            throw getApiError(err);
           } finally {
             set(() => ({ isLoading: false }));
           }
@@ -72,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
               },
             }));
           } catch (err: unknown) {
-            throw new Error(getApiError(err).error.message);
+            throw getApiError(err);
           } finally {
             set(() => ({ isLoading: false }));
           }
@@ -99,7 +99,7 @@ export const useAuthStore = create<AuthState>()(
             await authService.logoutAll();
             get().actions.clearSession();
           } catch (err: unknown) {
-            throw new Error(getApiError(err).error.message);
+            throw getApiError(err);
           }
         },
 

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { Area } from "react-easy-crop";
 import Cropper from "react-easy-crop";
 import useUpdateAvatar from "../../../hooks/useUpdateAvatar";
+import { getErrorMessage } from "../../../services/api";
 
 const outputSize = 512;
 const initialCrop = { x: 0, y: 0 };
@@ -120,7 +121,7 @@ const AvatarChange = () => {
       resetCrop();
       setError("");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to load this image.");
+      setError(getErrorMessage(error));
     }
   };
 
@@ -137,7 +138,7 @@ const AvatarChange = () => {
       setOpen(false);
       resetEditor();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to save the cropped image.");
+      setError(getErrorMessage(error));
     }
   };
 

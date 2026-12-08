@@ -3,7 +3,7 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
-import { getApiError } from "./api";
+import { ApiError, getApiError, getErrorMessage } from "./api";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
 
@@ -84,5 +84,37 @@ describe("getApiError", () => {
     expect(getApiError("boom")).toMatchObject({
       error: { code: "unknown_error", message: GENERIC_ERROR },
     });
+  });
+
+  it("returns an ApiError instance that keeps the cause", () => {
+    const err = httpError(400, body("invalid_about", "About is too long."));
+    const apiErr = getApiError(err);
+
+    expect(apiErr).toBeInstanceOf(ApiError);
+    expect(apiErr).toBeInstanceOf(Error);
+    expect(apiErr.message).toBe("About is too long.");
+    expect(apiErr.cause).toBe(err);
+  });
+
+  it("returns an ApiError unchanged", () => {
+    const apiErr = getApiError(httpError(400, body("invalid_about", "About is too long.")));
+
+    expect(getApiError(apiErr)).toBe(apiErr);
+  });
+
+  it("reads the request ID from the response", () => {
+    const err = httpError(500, body("internal_error", "Internal error."), {
+      "request-id": "req-1",
+    });
+
+    expect(getApiError(err).requestId).toBe("req-1");
+  });
+});
+
+describe("getErrorMessage", () => {
+  it("returns the user-facing message", () => {
+    const err = httpError(401, body("invalid_credentials", "invalid credentials"));
+
+    expect(getErrorMessage(err)).toBe(ERROR_MESSAGES.invalid_credentials);
   });
 });
