@@ -1,5 +1,6 @@
 import { type SubmitEventHandler, useState } from "react";
 import { useNavigate } from "react-router";
+import { getErrorMessage } from "../../../services/api";
 import { useLoading, useLogin } from "../../../stores/auth";
 import PasswordField from "./PasswordField";
 import TextField from "./TextField";
@@ -27,7 +28,7 @@ const LoginForm = () => {
       await login({ username: trimmedUsername, password });
       navigate("/profile", { replace: true });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Oops, something went wrong.");
+      setError(getErrorMessage(err));
     }
   };
 

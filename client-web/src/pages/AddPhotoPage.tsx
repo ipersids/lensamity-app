@@ -2,7 +2,7 @@ import { PhotoIcon } from "@heroicons/react/24/outline";
 import { type ChangeEventHandler, type DragEventHandler, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import useAddPhoto from "../hooks/useAddPhoto";
-import { getApiError } from "../services/api";
+import { getErrorMessage } from "../services/api";
 import { useUser } from "../stores/auth";
 
 const DATE_ERROR = "Choose today or one of the previous six days in UTC.";
@@ -112,7 +112,7 @@ const AddPhotoPage = () => {
         `/users/${encodeURIComponent(currentUser.username)}/photos/${encodeURIComponent(photoID)}`,
       );
     } catch (error: unknown) {
-      setUploadError(getApiError(error).error.message);
+      setUploadError(getErrorMessage(error));
     }
   };
 

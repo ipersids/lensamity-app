@@ -3,7 +3,8 @@ import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import useDeletePhoto from "../../../hooks/useDeletePhoto";
-import { getApiError } from "../../../services/api";
+import { getSupportErrorMessage } from "../../../services/api";
+import FormError from "../../FormError";
 
 type PhotoDeleteParams = {
   username: string;
@@ -19,25 +20,26 @@ const PhotoDelete = ({
   nextPhotoID,
 }: PhotoDeleteParams) => {
   const [open, setOpen] = useState<boolean>(false);
-  const [error, setError] = useState<string>("");
   const deletePhoto = useDeletePhoto();
   const navigate = useNavigate();
+  const error = deletePhoto.isError ? getSupportErrorMessage(deletePhoto.error) : "";
 
   const handleOpenChange = (isOpen: boolean) => {
+    if (deletePhoto.isPending) return;
     setOpen(isOpen);
 
-    if (!open) {
-      setError("");
+    if (!isOpen) {
+      deletePhoto.reset();
     }
   };
 
-  const handleDeletePhoto = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-    e.stopPropagation();
-    e.preventDefault();
+  const handleDeletePhoto = () => {
     if (deletePhoto.isPending) return;
 
     deletePhoto.mutate(currentPhotoID, {
       onSuccess: () => {
+        setOpen(false);
+
         if (previousPhotoID) {
           return navigate(`/users/${username}/photos/${previousPhotoID}`);
         }
@@ -47,11 +49,6 @@ const PhotoDelete = ({
         }
 
         return navigate(`/users/${username}`);
-      },
-
-      onError: (error) => {
-        const err = getApiError(error);
-        setError(`Error: ${err.error.message} Contact us if the error occurs again.`);
       },
     });
   };
@@ -70,34 +67,34 @@ const PhotoDelete = ({
           <Dialog.Description className="dialog-description">
             You won't be able to restore it later. Please be certain.
           </Dialog.Description>
-          <p
-            className={`dialog-field-note dialog-field-note-error`}
-            id="error-delete-profile"
-            aria-live="polite"
-            hidden={error === ""}
-          >
-            {error}
-          </p>
+          <FormError id="error-delete-photo" message={error} />
           <div className="dialog-actions">
             <Dialog.Close asChild>
-              <button className="dialog-cancel-button" type="button">
+              <button
+                className="dialog-cancel-button"
+                type="button"
+                disabled={deletePhoto.isPending}
+              >
                 Cancel
               </button>
             </Dialog.Close>
-            <Dialog.Close asChild>
-              <button
-                className="dialog-save-button dialog-delete-button"
-                type="button"
-                onClick={(e) => handleDeletePhoto(e)}
-                disabled={deletePhoto.isPending || error !== ""}
-              >
-                {deletePhoto.isPending && <span className="button-spinner" aria-hidden="true" />}
-                {deletePhoto.isPending ? "Deleting..." : "Yes, delete photo"}
-              </button>
-            </Dialog.Close>
+            <button
+              className="dialog-save-button dialog-delete-button"
+              type="button"
+              onClick={handleDeletePhoto}
+              disabled={deletePhoto.isPending}
+            >
+              {deletePhoto.isPending && <span className="button-spinner" aria-hidden="true" />}
+              {deletePhoto.isPending ? "Deleting..." : "Yes, delete photo"}
+            </button>
           </div>
           <Dialog.Close asChild>
-            <button className="dialog-close-button" type="button" aria-label="Close">
+            <button
+              className="dialog-close-button"
+              type="button"
+              aria-label="Close"
+              disabled={deletePhoto.isPending}
+            >
               <XMarkIcon />
             </button>
           </Dialog.Close>

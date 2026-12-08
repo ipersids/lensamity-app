@@ -1,5 +1,6 @@
 import { type SubmitEventHandler, useState } from "react";
 import { useNavigate } from "react-router";
+import { getErrorMessage } from "../../../services/api";
 import { useLoading, useSignup } from "../../../stores/auth";
 import { normalizeText, validatePassword, validateUsername } from "../validation";
 import PasswordField from "./PasswordField";
@@ -33,7 +34,7 @@ const SignupForm = () => {
       navigate("/login", { replace: true });
       return;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Unable to continue.");
+      setError(getErrorMessage(err));
     }
   };
 

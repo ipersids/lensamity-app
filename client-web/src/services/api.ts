@@ -1,3 +1,5 @@
+// AI-generated: axios instances and API error handling (ApiError, getApiError, message helpers).
+
 import type { AxiosInstance } from "axios";
 import axios from "axios";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
@@ -36,15 +38,34 @@ export const internalApi: AxiosInstance = axios.create({
 
 // Helper function for extracting error message
 
-export type ApiError = {
-  status?: number;
+type ApiErrorBody = {
   error: {
     code: string;
     message: string;
   };
 };
 
-const isApiError = (value: unknown): value is ApiError => {
+type ApiErrorOptions = {
+  status?: number;
+  requestId?: string;
+  cause?: unknown;
+};
+
+export class ApiError extends Error {
+  readonly status?: number;
+  readonly error: ApiErrorBody["error"];
+  readonly requestId?: string;
+
+  constructor(code: string, message: string, { status, requestId, cause }: ApiErrorOptions = {}) {
+    super(message, { cause });
+    this.name = "ApiError";
+    this.status = status;
+    this.error = { code, message };
+    this.requestId = requestId;
+  }
+}
+
+const isApiErrorBody = (value: unknown): value is ApiErrorBody => {
   if (!value || typeof value !== "object" || !("error" in value)) return false;
 
   const { error } = value;
@@ -66,42 +87,38 @@ const messageFor = (code: string, message: string): string => {
 };
 
 export const getApiError = (error: unknown): ApiError => {
+  if (error instanceof ApiError) return error;
+
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return {
-        error: {
-          code: "network_error",
-          message: "Unable to reach the server. Try again.",
-        },
-      };
+      return new ApiError("network_error", "Unable to reach the server. Try again.", {
+        cause: error,
+      });
     }
 
-    const { data, status } = error.response;
+    const { data, status, headers } = error.response;
+    const requestIdHeader = headers?.["request-id"];
+    const requestId = typeof requestIdHeader === "string" ? requestIdHeader : undefined;
 
-    if (isApiError(data)) {
+    if (isApiErrorBody(data)) {
       const { code, message } = data.error;
-      return {
-        status,
-        error: {
-          code,
-          message: messageFor(code, message),
-        },
-      };
+      return new ApiError(code, messageFor(code, message), { status, requestId, cause: error });
     }
 
-    return {
-      status,
-      error: {
-        code: `http_${status}`,
-        message: GENERIC_ERROR,
-      },
-    };
+    return new ApiError(`http_${status}`, GENERIC_ERROR, { status, requestId, cause: error });
   }
 
-  return {
-    error: {
-      code: "unknown_error",
-      message: error instanceof Error && error.message ? error.message : GENERIC_ERROR,
-    },
-  };
+  return new ApiError(
+    "unknown_error",
+    error instanceof Error && error.message ? error.message : GENERIC_ERROR,
+    { cause: error },
+  );
+};
+
+export const getErrorMessage = (error: unknown): string => getApiError(error).error.message;
+
+export const getSupportErrorMessage = (error: unknown): string => {
+  const { error: apiError, requestId } = getApiError(error);
+  const reference = requestId ? ` (ref: ${requestId})` : "";
+  return `Error: ${apiError.message} Contact us if the error occurs again.${reference}`;
 };
