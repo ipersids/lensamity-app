@@ -129,4 +129,8 @@ export const shouldRetryQuery = (failureCount: number, error: unknown): boolean 
   return status === undefined || status >= 500;
 };
 
-export const isNotFoundError = (error: unknown): boolean => getApiError(error).status === 404;
+export const isNotFoundError = (error: unknown): boolean => {
+  if (!error) return false;
+  const { status, error: apiError } = getApiError(error);
+  return status === 404 || apiError.code === "malformed_id";
+};
