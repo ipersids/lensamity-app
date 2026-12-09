@@ -1,4 +1,5 @@
 import { useParams } from "react-router";
+import NotFoundPage from "../features/NotFoundPage";
 import {
   ProfileHeader,
   ProfileNotAvailable,
@@ -6,12 +7,17 @@ import {
   ProfileShell,
   useProfile,
 } from "../features/profile";
+import { isNotFoundError } from "../services/api";
 
 const ProfilePage = () => {
   const { username } = useParams<{ username: string }>();
-  const { isPending, isError, data: user } = useProfile(username);
+  const { isPending, isError, error, data: user } = useProfile(username);
 
-  if (!username || isError) {
+  if (!username || isNotFoundError(error)) {
+    return <NotFoundPage />;
+  }
+
+  if (isError) {
     return <ProfileNotAvailable />;
   }
 

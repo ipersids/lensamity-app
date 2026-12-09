@@ -5,8 +5,11 @@ import { BrowserRouter } from "react-router";
 import App from "./App.tsx";
 import SessionExpiryHandler from "./features/auth/components/SessionExpiryHandler.tsx";
 import ErrorBoundary from "./features/ErrorBoundary.tsx";
+import { shouldRetryQuery } from "./services/api.ts";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: shouldRetryQuery } },
+});
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

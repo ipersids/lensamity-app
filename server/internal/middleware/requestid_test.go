@@ -1,5 +1,3 @@
-// AI-generated: tests for request ID middleware and log handler.
-
 package middleware
 
 import (

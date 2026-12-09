@@ -1,5 +1,3 @@
-// AI-generated: the JSON error contract shared by handlers and middleware.
-
 package apierr
 
 import (

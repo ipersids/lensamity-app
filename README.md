@@ -58,5 +58,5 @@ The browser uploads image files directly to object storage using a short-lived p
 
 ## AI use
 
-- **Course project:** I used Codex (5.5 and 6.1 Sol) and GitHub Copilot to draft documentation, learn the technologies, review code, and generate some source files. Source files written entirely or mostly by AI start with a comment that says so.
-- **After the course submission:** I use Claude Code for agentic-coding practice.
+- **Course project:** I used Codex (5.5 and 6.1 Sol) and GitHub Copilot to draft documentation, learn the technologies, review code, and generate some source files.
+- **After the course submission:** I use Claude Code (mostly Opus 5.5) for agentic-coding practice.

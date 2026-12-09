@@ -1,5 +1,3 @@
-// AI-generated: tests for the JSON error contract.
-
 package apierr
 
 import (

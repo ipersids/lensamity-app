@@ -1,6 +1,3 @@
-// This file was AI-generated to centralize immediate storage deletion and
-// deletion-job completion, based on the project's existing deletion flows.
-
 package storage
 
 import (

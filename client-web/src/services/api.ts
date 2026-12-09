@@ -1,5 +1,3 @@
-// AI-generated: axios instances and API error handling (ApiError, getApiError, message helpers).
-
 import type { AxiosInstance } from "axios";
 import axios from "axios";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
@@ -121,4 +119,18 @@ export const getSupportErrorMessage = (error: unknown): string => {
   const { error: apiError, requestId } = getApiError(error);
   const reference = requestId ? ` (ref: ${requestId})` : "";
   return `Error: ${apiError.message} Contact us if the error occurs again.${reference}`;
+};
+
+const MAX_QUERY_RETRIES = 2;
+
+export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
+  if (failureCount >= MAX_QUERY_RETRIES) return false;
+  const { status } = getApiError(error);
+  return status === undefined || status >= 500;
+};
+
+export const isNotFoundError = (error: unknown): boolean => {
+  if (!error) return false;
+  const { status, error: apiError } = getApiError(error);
+  return status === 404 || apiError.code === "malformed_id";
 };

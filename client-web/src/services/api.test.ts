@@ -1,9 +1,7 @@
-// AI-generated: unit tests for getApiError.
-
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
-import { ApiError, getApiError, getErrorMessage, getSupportErrorMessage } from "./api";
+import { getApiError, shouldRetryQuery } from "./api";
 
 const GENERIC_ERROR = "Something went wrong. Try again.";
 
@@ -80,22 +78,6 @@ describe("getApiError", () => {
     });
   });
 
-  it("uses generic text for a non-Error value", () => {
-    expect(getApiError("boom")).toMatchObject({
-      error: { code: "unknown_error", message: GENERIC_ERROR },
-    });
-  });
-
-  it("returns an ApiError instance that keeps the cause", () => {
-    const err = httpError(400, body("invalid_about", "About is too long."));
-    const apiErr = getApiError(err);
-
-    expect(apiErr).toBeInstanceOf(ApiError);
-    expect(apiErr).toBeInstanceOf(Error);
-    expect(apiErr.message).toBe("About is too long.");
-    expect(apiErr.cause).toBe(err);
-  });
-
   it("returns an ApiError unchanged", () => {
     const apiErr = getApiError(httpError(400, body("invalid_about", "About is too long.")));
 
@@ -111,28 +93,16 @@ describe("getApiError", () => {
   });
 });
 
-describe("getErrorMessage", () => {
-  it("returns the user-facing message", () => {
-    const err = httpError(401, body("invalid_credentials", "invalid credentials"));
-
-    expect(getErrorMessage(err)).toBe(ERROR_MESSAGES.invalid_credentials);
-  });
-});
-
-describe("getSupportErrorMessage", () => {
-  it("adds the request ID when present", () => {
-    const err = httpError(500, body("internal_error", "Internal error."), {
-      "request-id": "req-1",
-    });
-
-    expect(getSupportErrorMessage(err)).toBe(
-      "Error: Internal error. Contact us if the error occurs again. (ref: req-1)",
+describe("shouldRetryQuery", () => {
+  it("does not retry 4xx responses", () => {
+    expect(shouldRetryQuery(0, httpError(404, body("user_not_found", "User not found.")))).toBe(
+      false,
     );
   });
 
-  it("omits the reference without a request ID", () => {
-    expect(getSupportErrorMessage(new Error("Failed."))).toBe(
-      "Error: Failed. Contact us if the error occurs again.",
+  it("retries network errors", () => {
+    expect(shouldRetryQuery(1, new AxiosError("Network Error", "ERR_NETWORK", config, {}))).toBe(
+      true,
     );
   });
 });

@@ -1,5 +1,3 @@
-// AI-generated: tests for users handler error responses.
-
 package handler
 
 import (
@@ -80,7 +78,7 @@ func TestUserHandlerErrors(t *testing.T) {
 	}{
 		{
 			name:       "profile not found",
-			serviceErr: fmt.Errorf("%w: no rows", users.ErrorGetUserProfile),
+			serviceErr: fmt.Errorf("%w: no rows", users.ErrGetUserProfile),
 			call:       func(h *UserHandler) apiFunc { return h.GetUserProfile },
 			req:        func() *http.Request { return authedRequest(http.MethodGet, "/api/users/bob", "") },
 			wantStatus: http.StatusNotFound,
@@ -103,7 +101,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "photos invalid cursor",
-			serviceErr: fmt.Errorf("%w: bad json", users.ErrorInvalidCursor),
+			serviceErr: fmt.Errorf("%w: bad json", users.ErrInvalidCursor),
 			call:       func(h *UserHandler) apiFunc { return h.GetUserPhotos },
 			req:        func() *http.Request { return authedRequest(http.MethodGet, "/api/users/bob/photos?cursor=x", "") },
 			wantStatus: http.StatusBadRequest,
@@ -111,7 +109,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "photo forbidden",
-			serviceErr: users.ErrorForbiddenPhotoAccess,
+			serviceErr: users.ErrForbiddenPhotoAccess,
 			call:       func(h *UserHandler) apiFunc { return h.GetUserPhotoByID },
 			req: func() *http.Request {
 				r := authedRequest(http.MethodGet, "/api/users/bob/photos/"+photoID, "")
@@ -123,7 +121,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "photo not found",
-			serviceErr: fmt.Errorf("%w: no rows", users.ErrorNotFoundPhotoID),
+			serviceErr: fmt.Errorf("%w: no rows", users.ErrNotFoundPhotoID),
 			call:       func(h *UserHandler) apiFunc { return h.GetUserPhotoByID },
 			req: func() *http.Request {
 				r := authedRequest(http.MethodGet, "/api/users/bob/photos/"+photoID, "")
@@ -174,7 +172,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "profile update about length",
-			serviceErr: users.ErrorInvalidAboutLength,
+			serviceErr: users.ErrInvalidAboutLength,
 			call:       func(h *UserHandler) apiFunc { return h.UpdateMyProfile },
 			req: func() *http.Request {
 				return authedRequest(http.MethodPut, "/api/users/me/profile", `{"displayName":"Alice","visibility":"public"}`)
@@ -184,7 +182,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "username invalid",
-			serviceErr: fmt.Errorf("%w: %w", users.ErrorNewUsernameInvalid, auth.ErrUsernameInvalid),
+			serviceErr: fmt.Errorf("%w: %w", users.ErrNewUsernameInvalid, auth.ErrUsernameInvalid),
 			call:       func(h *UserHandler) apiFunc { return h.UpdateMyUsername },
 			req: func() *http.Request {
 				return authedRequest(http.MethodPut, "/api/users/me/username", `{"newUsername":"a b"}`)
@@ -194,7 +192,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "username reserved",
-			serviceErr: fmt.Errorf("%w: %w", users.ErrorNewUsernameInvalid, auth.ErrUsernameUnavailable),
+			serviceErr: fmt.Errorf("%w: %w", users.ErrNewUsernameInvalid, auth.ErrUsernameUnavailable),
 			call:       func(h *UserHandler) apiFunc { return h.UpdateMyUsername },
 			req: func() *http.Request {
 				return authedRequest(http.MethodPut, "/api/users/me/username", `{"newUsername":"admin"}`)
@@ -204,7 +202,7 @@ func TestUserHandlerErrors(t *testing.T) {
 		},
 		{
 			name:       "username taken",
-			serviceErr: users.ErrorNewUsernameTaken,
+			serviceErr: users.ErrNewUsernameTaken,
 			call:       func(h *UserHandler) apiFunc { return h.UpdateMyUsername },
 			req: func() *http.Request {
 				return authedRequest(http.MethodPut, "/api/users/me/username", `{"newUsername":"bob"}`)

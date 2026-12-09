@@ -31,7 +31,7 @@ const Header = () => {
 
   const handleLogout = async () => {
     setIsAccountMenuOpen(false);
-    await logout();
+    await logout().catch(() => undefined);
     navigate("/", { replace: true });
   };
 

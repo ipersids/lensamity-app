@@ -1,5 +1,3 @@
-// AI-generated: request helpers that fail with apierr errors.
-
 package handler
 
 import (

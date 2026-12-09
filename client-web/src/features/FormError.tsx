@@ -1,5 +1,3 @@
-// AI-generated: inline error message for forms and dialogs.
-
 type FormErrorProps = {
   id: string;
   message: string;

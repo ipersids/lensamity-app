@@ -1,4 +1,3 @@
-// AI-generated home page content.
 import { ArrowRightIcon, CameraIcon, HeartIcon, UserCircleIcon } from "@heroicons/react/24/outline";
 import { Link, Navigate } from "react-router";
 import { useUser } from "../stores/auth";
