@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import Layout from "./features/Layout";
+import NotFoundPage from "./features/NotFoundPage";
 import { AccountSettings, ProfileSettings } from "./features/settings";
 import AddPhotoPage from "./pages/AddPhotoPage";
 import AuthPage from "./pages/AuthPage";
@@ -31,6 +32,7 @@ function App() {
 
           <Route path="/users/:username" element={<ProfilePage />} />
           <Route path="/users/:username/photos/:photoID" element={<PhotoPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </div>

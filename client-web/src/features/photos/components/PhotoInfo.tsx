@@ -1,7 +1,9 @@
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { Link } from "react-router";
 import usePhotoID from "../../../hooks/usePhotoID";
+import { isNotFoundError } from "../../../services/api";
 import { formatPhotoDate } from "../../../utils";
+import NotFoundPage from "../../NotFoundPage";
 import { ProfileNotAvailable } from "../../profile";
 import Avatar from "../../profile/components/Avatar";
 import PhotoDelete from "./PhotoDelete";
@@ -21,7 +23,11 @@ type PhotoInfoParams = {
 };
 
 const PhotoInfo = ({ profile, photoID }: PhotoInfoParams) => {
-  const { isPending, isError, data } = usePhotoID(profile.username, photoID);
+  const { isPending, isError, error, data } = usePhotoID(profile.username, photoID);
+
+  if (isNotFoundError(error)) {
+    return <NotFoundPage />;
+  }
 
   if (isError) {
     return <ProfileNotAvailable />;

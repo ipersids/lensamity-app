@@ -1533,6 +1533,7 @@ footer {
 }
 
 .profile-unavailable,
+.not-found-page,
 .error-fallback {
   display: grid;
   justify-items: center;
@@ -1543,7 +1544,8 @@ footer {
   text-align: center;
 }
 
-.profile-unavailable-icon {
+.profile-unavailable-icon,
+.not-found-page-icon {
   display: grid;
   width: 76px;
   height: 76px;
@@ -1554,11 +1556,13 @@ footer {
   color: var(--muted);
 }
 
-.profile-unavailable-icon svg {
+.profile-unavailable-icon svg,
+.not-found-page-icon svg {
   width: 38px;
 }
 
 .profile-unavailable h1,
+.not-found-page h1,
 .error-fallback h1 {
   margin: 8px 0 0;
   color: var(--text);
@@ -1567,6 +1571,7 @@ footer {
 }
 
 .profile-unavailable p,
+.not-found-page p,
 .error-fallback p {
   margin: 0;
   max-width: 360px;
@@ -1574,6 +1579,7 @@ footer {
 }
 
 .profile-unavailable a,
+.not-found-page a,
 .error-fallback button {
   display: inline-flex;
   align-items: center;
@@ -1588,6 +1594,8 @@ footer {
 
 .profile-unavailable a:hover,
 .profile-unavailable a:focus-visible,
+.not-found-page a:hover,
+.not-found-page a:focus-visible,
 .error-fallback button:hover,
 .error-fallback button:focus-visible {
   background: var(--primary-hover);
