@@ -1,5 +1,3 @@
-// AI-generated: error boundary that shows a fallback when rendering crashes.
-
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 type ErrorBoundaryProps = {

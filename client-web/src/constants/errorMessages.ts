@@ -1,5 +1,3 @@
-// AI-generated: user-facing messages for API error codes.
-
 export const ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "Wrong username or password.",
   unauthorized: "Your session has expired. Log in again to continue.",

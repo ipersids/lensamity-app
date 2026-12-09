@@ -1,5 +1,3 @@
-// AI-generated: request ID middleware and a slog handler that logs it.
-
 package middleware
 
 import (

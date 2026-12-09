@@ -1,5 +1,3 @@
-// AI-generated: tests for auth and recover middleware error responses.
-
 package middleware
 
 import (

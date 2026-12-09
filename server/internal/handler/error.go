@@ -1,5 +1,3 @@
-// AI-generated: Handle adapter that turns handler errors into JSON responses.
-
 package handler
 
 import (

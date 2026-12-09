@@ -1,5 +1,3 @@
-// AI-generated: tests for the request logging middleware.
-
 package middleware
 
 import (

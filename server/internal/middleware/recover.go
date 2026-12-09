@@ -1,5 +1,3 @@
-// AI-generated: panic recovery that answers with the JSON error contract.
-
 package middleware
 
 import (

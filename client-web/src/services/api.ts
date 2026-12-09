@@ -1,5 +1,3 @@
-// AI-generated: axios instances and API error handling (ApiError, getApiError, message helpers).
-
 import type { AxiosInstance } from "axios";
 import axios from "axios";
 import { ERROR_MESSAGES } from "../constants/errorMessages";

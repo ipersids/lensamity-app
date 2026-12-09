@@ -1,5 +1,3 @@
-// AI-generated: tests for users handler error responses.
-
 package handler
 
 import (

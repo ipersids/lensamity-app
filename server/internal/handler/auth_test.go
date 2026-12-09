@@ -1,5 +1,3 @@
-// AI-generated: tests for auth handler error responses.
-
 package handler
 
 import (

@@ -1,5 +1,3 @@
-// AI-generated: API error codes returned by handlers. Keep in sync with docs/api.md.
-
 package handler
 
 import (

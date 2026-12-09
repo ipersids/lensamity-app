@@ -1,5 +1,3 @@
-// AI-generated: request logging middleware that records the response status.
-
 package middleware
 
 import (

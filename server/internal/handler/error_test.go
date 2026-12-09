@@ -1,5 +1,3 @@
-// AI-generated: tests for the Handle error adapter.
-
 package handler
 
 import (

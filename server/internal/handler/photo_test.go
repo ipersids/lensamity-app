@@ -1,5 +1,3 @@
-// AI-generated: tests for photo handler error responses.
-
 package handler
 
 import (

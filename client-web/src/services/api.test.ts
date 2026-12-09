@@ -1,5 +1,3 @@
-// AI-generated: unit tests for API error helpers.
-
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { describe, expect, it } from "vitest";
 import { ERROR_MESSAGES } from "../constants/errorMessages";
