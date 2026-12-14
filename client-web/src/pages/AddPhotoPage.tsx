@@ -183,7 +183,7 @@ const AddPhotoPage = () => {
             aria-describedby={`photo-date-note${dateError ? " photo-date-error" : ""}`}
           />
           <small id="photo-date-note" className="photo-date-note">
-            You can upload photos from the last seven days (one photo per day).
+            One photo per day. Pick today or one of the previous six days.
           </small>
           {dateError && (
             <span id="photo-date-error" className="auth-error">

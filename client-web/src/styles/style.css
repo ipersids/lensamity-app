@@ -1250,6 +1250,12 @@ footer {
   height: clamp(28px, 4vw, 40px);
 }
 
+.profile-photos-hint {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
 .profile-photos {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

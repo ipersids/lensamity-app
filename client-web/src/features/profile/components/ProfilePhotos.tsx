@@ -28,27 +28,39 @@ const PhotosFeed = ({
   }
 
   return (
-    <ul className="profile-photos" aria-label="Profile photos">
-      {canEdit && (
-        <li className="profile-add-photo-card">
-          <Link className="profile-add-photo" to="/upload" aria-label="Add photo" title="Add photo">
-            <PlusIcon aria-hidden="true" focusable="false" />
-          </Link>
-        </li>
+    <>
+      {canEdit && !photos.length && (
+        <p className="profile-photos-hint">
+          One photo for each day. Add today's, or catch up on any of the last six days.
+        </p>
       )}
-      {photos.map((photo) => (
-        <li className="profile-photo" key={photo.photoID}>
-          <Link
-            to={`/users/${username}/photos/${photo.photoID}`}
-            aria-label={`${photo.title}, ${photo.date}`}
-          >
-            <img src={photo.request.url} alt={photo.title} />
-            <span className="profile-photo-name">{photo.title}</span>
-            <time dateTime={photo.date}>{formatPhotoDate(photo.date)}</time>
-          </Link>
-        </li>
-      ))}
-    </ul>
+      <ul className="profile-photos" aria-label="Profile photos">
+        {canEdit && (
+          <li className="profile-add-photo-card">
+            <Link
+              className="profile-add-photo"
+              to="/upload"
+              aria-label="Add photo"
+              title="Add photo"
+            >
+              <PlusIcon aria-hidden="true" focusable="false" />
+            </Link>
+          </li>
+        )}
+        {photos.map((photo) => (
+          <li className="profile-photo" key={photo.photoID}>
+            <Link
+              to={`/users/${username}/photos/${photo.photoID}`}
+              aria-label={`${photo.title}, ${photo.date}`}
+            >
+              <img src={photo.request.url} alt={photo.title} />
+              <span className="profile-photo-name">{photo.title}</span>
+              <time dateTime={photo.date}>{formatPhotoDate(photo.date)}</time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 };
 
