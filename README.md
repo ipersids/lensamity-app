@@ -3,7 +3,7 @@ _______
 
 # Lensamity
 
-Lensamity is an online photo journal built around taking one photo a day to capture the moments that matter. Add photos from the past week, give them a title and description, and build your own gallery. You can share your photos with signed-in users or keep them private.
+Lensamity is an online photo journal built around taking one photo a day to capture the moments that matter. Add photos from the past week, give them a title and description, and build your own gallery. You can share your photos with other members or keep them private.
 
 ## Context
 

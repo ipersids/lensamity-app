@@ -13,11 +13,11 @@ const HomePage = () => {
     <section className="home-page">
       <div className="home-hero">
         <div className="home-hero-copy">
-          <p className="home-eyebrow">A calmer home for your photos</p>
-          <h1>Your week, in focus.</h1>
+          <p className="home-eyebrow">A photo journal for everyday moments</p>
+          <h1>One photo a day.</h1>
           <p className="home-intro">
-            Lensamity gives everyday moments a place to land. Add a photo from the last week, write
-            a few words, and keep a small record of what mattered.
+            Lensamity keeps one photo for each day. Add today's, write a few words, and build a
+            small record of what mattered.
           </p>
           <div className="home-actions">
             <Link className="home-primary-action" to={"/signup"}>
@@ -50,8 +50,8 @@ const HomePage = () => {
           <li>
             <CameraIcon className="home-step-icon" aria-hidden="true" />
             <div>
-              <h3>Add the moment</h3>
-              <p>Upload a recent photo while the details are still fresh.</p>
+              <h3>Pick the day's photo</h3>
+              <p>Choose one photo for today. Missed a day? You can still add it within six days.</p>
             </div>
           </li>
           <li>
@@ -64,8 +64,8 @@ const HomePage = () => {
           <li>
             <UserCircleIcon className="home-step-icon" aria-hidden="true" />
             <div>
-              <h3>Keep it in the community</h3>
-              <p>Share with the Lensamity community or keep your profile private.</p>
+              <h3>Share it, or don't</h3>
+              <p>Other members can see your photos, or you can keep them private.</p>
             </div>
           </li>
         </ol>
@@ -73,8 +73,8 @@ const HomePage = () => {
 
       <section className="home-closing">
         <div>
-          <p className="home-eyebrow">Start with one photo</p>
-          <h2>A lighter way to look back.</h2>
+          <p className="home-eyebrow">Start with today</p>
+          <h2>One day at a time.</h2>
         </div>
         <Link className="home-primary-action" to={"/signup"}>
           {"Create your profile"}
