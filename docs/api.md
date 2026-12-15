@@ -114,7 +114,7 @@ Profile response fields:
 | `about` | string, optional | Profile description, omitted if empty |
 | `avatar` | object, optional | Temporary image link with `url`, `method`, and `header` |
 
-Private visibility hides photos, but signed-in users can still see basic profile details and the avatar. A missing profile returns `404`. Deleting an account removes its records; stored files may be deleted later.
+Private visibility hides photos, but other members can still see basic profile details and the avatar. A missing profile returns `404`. Deleting an account removes its records; stored files may be deleted later.
 
 ## Photo viewing and pagination
 
@@ -281,7 +281,7 @@ Every API error returns JSON with a stable `code` and a non-empty `message`:
 {
   "error": {
     "code": "date_out_of_range",
-    "message": "date must be within the last 7 days including today"
+    "message": "Date must be within the last 7 days including today."
   }
 }
 ```

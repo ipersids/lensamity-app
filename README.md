@@ -24,7 +24,7 @@ Each account can have one active photo per date. You need to sign in to view pro
 
 ## Features
 
-- Account registration, login, and logout with server-side cookie sessions.
+- Account registration with a breached-password check, login, and logout with server-side cookie sessions.
 - Photo uploads with a date rule, upload completion checks, and owner-controlled deletion.
 - Profile galleries with pagination and individual photo pages.
 - Profile editing, public/private visibility, and avatar cropping, replacement, and deletion.

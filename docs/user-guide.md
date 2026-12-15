@@ -8,7 +8,7 @@ Lensamity is a photo journal for everyday moments.
 
 ## 1. Create an account
 
-Select **Sign up**, enter a username and password, and select **Create account**. Use a password with at least 15 characters and follow the validation feedback. After registration, the app takes you to the login page.
+Select **Sign up**, enter a username and password, and select **Create account**. Use a password with at least 15 characters and follow the validation feedback. Passwords found in known data breaches are rejected. After registration, the app takes you to the login page.
 
 <img src="assets/lensamity-create-account-form.png" alt="Create account form with username and new password fields" width="640" style="max-width: 100%; height: auto;">
 
