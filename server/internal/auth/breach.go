@@ -17,6 +17,7 @@ import (
 const (
 	pwnedPasswordsURL  = "https://api.pwnedpasswords.com"
 	breachCheckTimeout = time.Second
+	maxRangeBodyBytes  = 1 << 20
 )
 
 type BreachChecker interface {
@@ -57,7 +58,7 @@ func (p *PwnedPasswords) IsBreached(ctx context.Context, password string) (bool,
 		return false, fmt.Errorf("pwned passwords: request: %w", err)
 	}
 	defer func() {
-		_, _ = io.Copy(io.Discard, resp.Body)
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxRangeBodyBytes))
 		_ = resp.Body.Close()
 	}()
 
@@ -65,7 +66,7 @@ func (p *PwnedPasswords) IsBreached(ctx context.Context, password string) (bool,
 		return false, fmt.Errorf("pwned passwords: unexpected status %d", resp.StatusCode)
 	}
 
-	count, err := breachCount(resp.Body, suffix)
+	count, err := breachCount(io.LimitReader(resp.Body, maxRangeBodyBytes), suffix)
 	if err != nil {
 		return false, fmt.Errorf("pwned passwords: %w", err)
 	}

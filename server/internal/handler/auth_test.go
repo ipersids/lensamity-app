@@ -58,12 +58,14 @@ func TestAuthHandlerErrors(t *testing.T) {
 		{"signup username taken", auth.ErrUsernameUnavailable, func(h *AuthHandler) apiFunc { return h.Signup }, signup, http.StatusConflict, "username_taken"},
 		{"signup invalid username", auth.ErrUsernameInvalid, func(h *AuthHandler) apiFunc { return h.Signup }, signup, http.StatusBadRequest, "invalid_username"},
 		{"signup weak password", auth.ErrPasswordTooWeak, func(h *AuthHandler) apiFunc { return h.Signup }, signup, http.StatusBadRequest, "invalid_password"},
+		{"signup breached password", auth.ErrPasswordBreached, func(h *AuthHandler) apiFunc { return h.Signup }, signup, http.StatusBadRequest, "invalid_password"},
 		{"signup timeout", fmt.Errorf("create user timeout: %w", context.DeadlineExceeded), func(h *AuthHandler) apiFunc { return h.Signup }, signup, http.StatusGatewayTimeout, "timeout"},
 		{"login wrong password", auth.ErrInvalidCredentials, func(h *AuthHandler) apiFunc { return h.Login }, func() *http.Request {
 			return httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":"alice","password":"x"}`))
 		}, http.StatusUnauthorized, "invalid_credentials"},
 		{"password wrong old", auth.ErrInvalidCredentials, func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusBadRequest, "invalid_old_password"},
 		{"password too short", fmt.Errorf("%w: %w", auth.ErrNewPasswordValidation, auth.ErrPasswordTooShort), func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusBadRequest, "invalid_new_password"},
+		{"password breached", fmt.Errorf("%w: %w", auth.ErrNewPasswordValidation, auth.ErrPasswordBreached), func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusBadRequest, "invalid_new_password"},
 		{"password unchanged", fmt.Errorf("%w: %w", auth.ErrNewPasswordValidation, auth.ErrPasswordUnchanged), func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusBadRequest, "invalid_new_password"},
 		{"password changed elsewhere", auth.ErrPasswordChanged, func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusConflict, "password_changed"},
 		{"password session revoked", auth.ErrInvalidSession, func(h *AuthHandler) apiFunc { return h.UpdateMyPassword }, updatePassword, http.StatusUnauthorized, "unauthorized"},
