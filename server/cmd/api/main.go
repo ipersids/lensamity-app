@@ -80,7 +80,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	authService, err := auth.NewAuthService(store, conf.SessionSecret)
+	authService, err := auth.NewAuthService(store, conf.SessionSecret, auth.NewPwnedPasswords())
 	if err != nil {
 		slog.Error("auth service initialisation failed", "error", err)
 		os.Exit(1)
