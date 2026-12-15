@@ -18,7 +18,7 @@ func TestHandle(t *testing.T) {
 		wantStatus int
 		wantCode   string
 	}{
-		{"api error", apierr.New(http.StatusNotFound, "photo_not_found", "photo not found"), http.StatusNotFound, "photo_not_found"},
+		{"api error", apierr.New(http.StatusNotFound, "photo_not_found", "Photo not found."), http.StatusNotFound, "photo_not_found"},
 		{"wrapped api error", fmt.Errorf("load: %w", apierr.MalformedID), http.StatusBadRequest, "malformed_id"},
 		{"unknown error", errors.New("db down"), http.StatusInternalServerError, "internal_error"},
 		{"deadline", fmt.Errorf("query: %w", context.DeadlineExceeded), http.StatusGatewayTimeout, "timeout"},
