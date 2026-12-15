@@ -14,6 +14,7 @@ flowchart LR
     API --> Database[(PostgreSQL)]
     API -->|Presigning and object operations| Storage[(S3-compatible storage)]
     Browser -->|Presigned uploads| Storage
+    API -->|Breached-password lookup| HIBP[Pwned Passwords API]
     Cleanup[Scheduled cleanup function] --> Database
     Cleanup --> Storage
 ```
@@ -97,13 +98,15 @@ Relevant implementation: [photo service](../server/internal/uploads/photo.go), [
 
 ## Authentication and permissions
 
+New passwords are checked against the Pwned Passwords API at sign-up and password change. Only the first five characters of the password's SHA-1 hash are sent. If the lookup fails or takes longer than one second, the password is accepted and a warning is logged.
+
 Passwords are hashed with Argon2id – the recommended hybrid password hashing algorithm that won the 2015 Password Hashing Competition and is standardized in `RFC 9106`. A successful login generates a random session token and stores its `HMAC-SHA256` hash in PostgreSQL. The raw token is returned in the `session` cookie, which uses `HttpOnly`, `Secure`, and `SameSite=Lax`.
 
 For protected requests, authentication middleware hashes the cookie token and looks up its session. The session must be unrevoked, within its seven-day absolute lifetime, and within its 36-hour idle timeout. Activity timestamps are updated at intervals of at least 15 minutes to reduce database writes.
 
 Logout revokes the current session. The API also supports revoking all sessions. Password changes create a replacement session; the current UI requests revocation of all existing sessions during that change.
 
-All profile and photo read routes currently require login. A public profile's photos are available to signed-in users, while a private profile's photos are restricted to its owner. Private visibility does not hide the basic profile metadata or avatar returned by the profile endpoint. Backend operations also check ownership before changing or deleting user content.
+All profile and photo read routes currently require login. A public profile's photos are available to other members, while a private profile's photos are restricted to its owner. Private visibility does not hide the basic profile metadata or avatar returned by the profile endpoint. Backend operations also check ownership before changing or deleting user content.
 
 Presigned image URLs grant temporary access to their objects (default 15 minutes). A previously issued URL can remain usable until it expires, even if the profile's visibility changes.
 

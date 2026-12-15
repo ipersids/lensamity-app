@@ -5,11 +5,11 @@ _______
 
 Lensamity is an online photo journal built around taking one photo a day to capture the moments that matter. Add photos from the past week, give them a title and description, and build your own gallery. You can share your photos with other members or keep them private.
 
+<p align="center"><img src="docs/assets/lensamity-home-page-header.png" alt="Home page" width="640" style="max-width: 100%; height: auto;"></p>
+
 ## Context
 
 Lensamity was first built as the final project for the [University of Helsinki's Full Stack Open MOOC](https://www.helsinki.fi/en/admissions-and-education/open-university/multidisciplinary-themed-modules/full-stack). It was reviewed in [Full Stack project review #44](https://github.com/ipersids/lensamity-app/issues/44) on 19 Nov 2026 and graded with maximum credits (10 ECTS), see [Full Stack Web Development Project](https://studyinfo.fi/koski/opinnot/a5bd581014bb447ab359b0ce57df326a). The submitted version is frozen on the [`fs-submission`](https://github.com/ipersids/lensamity-app/tree/fs-submission) tag. Later changes are agentic-coding practice.
-
-<p align="center"><img src="docs/assets/lensamity-home-page-header.png" alt="Home page" width="640" style="max-width: 100%; height: auto;"></p>
 
 ## Try it
 
@@ -24,7 +24,7 @@ Each account can have one active photo per date. You need to sign in to view pro
 
 ## Features
 
-- Account registration, login, and logout with server-side cookie sessions.
+- Account registration with a breached-password check, login, and logout with server-side cookie sessions.
 - Photo uploads with a date rule, upload completion checks, and owner-controlled deletion.
 - Profile galleries with pagination and individual photo pages.
 - Profile editing, public/private visibility, and avatar cropping, replacement, and deletion.
@@ -59,4 +59,4 @@ The browser uploads image files directly to object storage using a short-lived p
 ## AI use
 
 - **Course project:** I used Codex (5.5 and 6.1 Sol) and GitHub Copilot to draft documentation, learn the technologies, review code, and generate some source files.
-- **After the course submission:** I use Claude Code (mostly Opus 5.5) for agentic-coding practice.
+- **After the course submission:** I use Claude Code (mostly Opus 5.5) with [Matt Pocock's skills](https://github.com/mattpocock/skills) for agentic-coding practice.
