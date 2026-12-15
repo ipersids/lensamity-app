@@ -24,6 +24,7 @@ var (
 	ErrPasswordTooLong      = errors.New("password too long")
 	ErrPasswordInvalidChars = errors.New("input contains invalid characters")
 	ErrPasswordTooWeak      = errors.New("password is too weak and easy to guess")
+	ErrPasswordBreached     = errors.New("password appeared in a data breach")
 )
 
 func NormText(s string) string {

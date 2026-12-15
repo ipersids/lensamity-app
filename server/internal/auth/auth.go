@@ -37,9 +37,10 @@ type AuthService struct {
 	config Config
 	store  *db.Store
 	tokens sessionTokens
+	breach BreachChecker
 }
 
-func NewAuthService(store *db.Store, sessionSecret string) (*AuthService, error) {
+func NewAuthService(store *db.Store, sessionSecret string, breach BreachChecker) (*AuthService, error) {
 	if store == nil {
 		return nil, errors.New("auth: nil store")
 	}
@@ -55,6 +56,7 @@ func NewAuthService(store *db.Store, sessionSecret string) (*AuthService, error)
 		},
 		store:  store,
 		tokens: newSessionTokens(sessionSecret),
+		breach: breach,
 	}, nil
 }
 
@@ -97,6 +99,10 @@ func (s *AuthService) Signup(ctx context.Context, username, displayName, passwor
 	}
 
 	if err := ValidateNameLength(udisplay); err != nil {
+		return nil, err
+	}
+
+	if err := s.checkBreached(ctx, p); err != nil {
 		return nil, err
 	}
 
@@ -252,6 +258,13 @@ func (s *AuthService) UpdatePassword(ctx context.Context, p UpdatePasswordParams
 
 	if err := ValidatePassword(newPassword, []string{NormKey(p.Username)}); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNewPasswordValidation, err)
+	}
+
+	if err := s.checkBreached(ctx, newPassword); err != nil {
+		if errors.Is(err, ErrPasswordBreached) {
+			return nil, fmt.Errorf("%w: %w", ErrNewPasswordValidation, err)
+		}
+		return nil, err
 	}
 
 	newPasswordHash, err := GenerateFromPassword([]byte(newPassword))
