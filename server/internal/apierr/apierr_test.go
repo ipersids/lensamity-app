@@ -10,7 +10,7 @@ import (
 func TestWrite(t *testing.T) {
 	rec := httptest.NewRecorder()
 
-	Write(rec, New(http.StatusNotFound, "photo_not_found", "photo not found"))
+	Write(rec, New(http.StatusNotFound, "photo_not_found", "Photo not found."))
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -28,7 +28,7 @@ func TestWrite(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
 		t.Fatalf("decode body: %v", err)
 	}
-	if body.Error.Code != "photo_not_found" || body.Error.Message != "photo not found" {
-		t.Fatalf("body = %+v, want photo_not_found / photo not found", body.Error)
+	if body.Error.Code != "photo_not_found" || body.Error.Message != "Photo not found." {
+		t.Fatalf("body = %+v, want photo_not_found / Photo not found.", body.Error)
 	}
 }

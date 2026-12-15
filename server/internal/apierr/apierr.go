@@ -21,12 +21,12 @@ func (e *Error) Error() string {
 }
 
 var (
-	Unauthorized  = New(http.StatusUnauthorized, "unauthorized", "authentication required")
-	MalformedJSON = New(http.StatusBadRequest, "malformed_json", "request body is not valid JSON")
-	MalformedID   = New(http.StatusBadRequest, "malformed_id", "malformed ID")
-	BodyTooLarge  = New(http.StatusRequestEntityTooLarge, "body_too_large", "request body is too large")
-	Internal      = New(http.StatusInternalServerError, "internal_error", "something went wrong")
-	Timeout       = New(http.StatusGatewayTimeout, "timeout", "the request took too long")
+	Unauthorized  = New(http.StatusUnauthorized, "unauthorized", "Authentication required.")
+	MalformedJSON = New(http.StatusBadRequest, "malformed_json", "Request body is not valid JSON.")
+	MalformedID   = New(http.StatusBadRequest, "malformed_id", "Malformed ID.")
+	BodyTooLarge  = New(http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large.")
+	Internal      = New(http.StatusInternalServerError, "internal_error", "Something went wrong.")
+	Timeout       = New(http.StatusGatewayTimeout, "timeout", "The request took too long.")
 )
 
 type responseBody struct {

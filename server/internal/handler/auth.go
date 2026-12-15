@@ -268,12 +268,12 @@ var passwordRules = []struct {
 	err     error
 	message string
 }{
-	{auth.ErrPasswordTooShort, "password must be at least 15 characters"},
-	{auth.ErrPasswordTooLong, "password must be at most 128 characters"},
-	{auth.ErrPasswordInvalidChars, "password contains invalid characters"},
-	{auth.ErrPasswordTooWeak, "password is too weak and easy to guess"},
-	{auth.ErrPasswordBreached, "this password appeared in a data breach. Choose a different one."},
-	{auth.ErrPasswordUnchanged, "new password must be different from the current one"},
+	{auth.ErrPasswordTooShort, "Password must be at least 15 characters."},
+	{auth.ErrPasswordTooLong, "Password must be at most 128 characters."},
+	{auth.ErrPasswordInvalidChars, "Password contains invalid characters."},
+	{auth.ErrPasswordTooWeak, "Password is too weak and easy to guess."},
+	{auth.ErrPasswordBreached, "This password appeared in a data breach. Choose a different one."},
+	{auth.ErrPasswordUnchanged, "New password must be different from the current one."},
 }
 
 func passwordError(code string, err error) error {
